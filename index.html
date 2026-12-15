@@ -657,6 +657,90 @@ function resetAll() {
 }
 route();
 </script>
+  <script>
+(function () {
+ const st = document.createElement('style');
+ st.textContent = `
+ .nt-slide{position:relative;width:270px;height:66px;border-radius:999px;background:rgba(255,255,255,.18);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;user-select:none}
+ .nt-slide-txt{font-size:.95rem;font-weight:500;color:rgba(255,255,255,.88);letter-spacing:.01em;pointer-events:none}
+ .nt-knob{position:absolute;left:5px;top:5px;width:56px;height:56px;border-radius:50%;background:#fff;color:#22c55e;display:grid;place-items:center;font-size:1.45rem;font-weight:800;cursor:grab;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+ .fc.ios{background:linear-gradient(180deg,#1f2430 0%,#0b0d12 100%)!important;padding-top:78px!important}
+ .fc.ios #fcAv{display:none!important}
+ .fc.ios #fcName{font-size:2.35rem!important;font-weight:600!important;letter-spacing:-.02em}
+ .fc.ios #fcSub{font-size:1.02rem!important;color:#cbd5e1!important}
+ .fc.sam{background:linear-gradient(165deg,#0f4c5c 0%,#12263a 55%,#090d16 100%)!important}
+ .fc.sam .cc{width:74px!important;height:74px!important;box-shadow:0 0 0 10px rgba(255,255,255,.1)}
+ .fc.and{background:linear-gradient(180deg,#1b1f2a 0%,#0d1017 100%)!important}
+ .fc.and .cc{width:118px!important;height:58px!important;border-radius:999px!important;font-size:.95rem!important;font-weight:700}
+ `;
+ document.head.appendChild(st);
+
+ function pickPhoneUI() {
+ const manual = ((typeof S !== 'undefined' && S.model) || '').toLowerCase();
+ if (manual.includes('iphone') || manual.includes('ios') || manual.includes('apple')) return 'ios';
+ if (manual.includes('samsung') || manual.includes('galaxy') || manual.includes('s2')) return 'sam';
+ if (manual.includes('pixel') || manual.includes('android') || manual.includes('oneplus') || manual.includes('xiaomi')) return 'and';
+ return typeof activeStyle === 'function' ? activeStyle() : 'ios';
+ }
+
+ function buildSlider() {
+ const fc = document.getElementById('fakeCall');
+ const old = document.getElementById('ntSlider');
+ if (old) old.remove();
+ const wrap = document.createElement('div');
+ wrap.id = 'ntSlider';
+ wrap.className = 'nt-slide';
+ wrap.innerHTML = '<span class="nt-slide-txt">slide to answer</span><div class="nt-knob" id="ntKnob">☎</div>';
+ const row = fc.querySelector('.row');
+ row.style.display = 'none';
+ fc.appendChild(wrap);
+ const knob = document.getElementById('ntKnob');
+ let startX = null;
+ const max = 204;
+ const move = x => {
+ if (startX === null) return;
+ const dx = Math.max(0, Math.min(max, x - startX));
+ knob.style.transform = 'translateX(' + dx + 'px)';
+ if (dx >= max - 12) {
+ startX = null;
+ wrap.remove();
+ row.style.display = 'flex';
+ document.getElementById('fcAcc').classList.add('hidden');
+ if (typeof acceptFakeCall === 'function') acceptFakeCall();
+ }
+ };
+ knob.addEventListener('pointerdown', e => { startX = e.clientX; knob.setPointerCapture(e.pointerId); });
+ knob.addEventListener('pointermove', e => move(e.clientX));
+ knob.addEventListener('pointerup', () => { if (startX !== null) { startX = null; knob.style.transform = 'translateX(0)'; } });
+ }
+
+ window.scheduleFakeCall = function () {
+ try {
+ audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+ audioCtx.resume();
+ } catch (e) {}
+ const mode = pickPhoneUI();
+ const fc = document.getElementById('fakeCall');
+ const row = fc.querySelector('.row');
+ const old = document.getElementById('ntSlider');
+ if (old) old.remove();
+ row.style.display = 'flex';
+ fc.className = 'fc show ' + mode;
+ const caller = (typeof S !== 'undefined' && S.caller) || 'Dad';
+ document.getElementById('fcName').textContent = caller;
+ document.getElementById('fcAv').textContent = caller.charAt(0).toUpperCase();
+ document.getElementById('fcSub').textContent = mode === 'ios' ? 'mobile' : (mode === 'sam' ? 'Incoming voice call' : 'Incoming call');
+ document.getElementById('fcTag').textContent = (typeof S !== 'undefined' && S.model) ? S.model : mode.toUpperCase();
+ document.getElementById('fcAcc').classList.remove('hidden');
+ if (mode === 'ios') buildSlider();
+ if (typeof playTone === 'function') {
+ clearInterval(ringInt);
+ playTone(mode);
+ ringInt = setInterval(() => playTone(mode), 2200);
+ }
+ };
+})();
+</script>
 </body>
 </html>
 <script>
