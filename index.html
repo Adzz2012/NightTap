@@ -68,16 +68,7 @@ textarea{min-height:62px;resize:vertical}
   <div class="logo">NT</div>
   <h2>Official NightTap Tag Required</h2>
   <p class="sub">Tap your NightTap ring, bracelet, or charm against your phone to unlock your safety dashboard.</p>
-  function unlockHardware() {
-  const code = prompt('Enter presenter passcode:');
-  if (code === 'NT-PRO-2026') {
-    S.hw = true;
-    save();
-    route();
-  } else if (code !== null) {
-    toast('Wrong passcode');
-  }
-}
+ 
 </section>
 
 <section id="scrActivate" class="card hidden">
