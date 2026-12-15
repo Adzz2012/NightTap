@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#090d16">
+<title>NightTap — One-Tap Safety</title>
+<style>
+:root{--bg:#090d16;--card:#121826;--c2:#0f172a;--bd:#1f293d;--tx:#f8fafc;--mu:#94a3b8;--ac:#10b981;--bl:#3b82f6;--am:#f59e0b;--pu:#8b5cf6;--rd:#ef4444}
+body.easy{--bg:#000;--card:#0a0a0a;--c2:#000;--bd:#fff}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--tx);min-height:100vh;display:flex;justify-content:center;padding:12px}
+.app{width:100%;max-width:440px;display:flex;flex-direction:column;gap:10px;padding-bottom:32px}
+.hidden{display:none!important}
+.hdr,.row,.between{display:flex;align-items:center;gap:8px}
+.between{justify-content:space-between}
+.wrap{flex-wrap:wrap}
+.logo{width:34px;height:34px;border-radius:50%;background:rgba(16,185,129,.15);border:2px solid var(--ac);display:grid;place-items:center;font-weight:800;font-size:.85rem;color:var(--ac);flex-shrink:0}
+h1{font-size:1.15rem}h2{font-size:1.05rem}h3{font-size:.9rem}
+.sub{font-size:.72rem;color:var(--mu);line-height:1.38}
+.pill{font-size:.71rem;font-weight:700;padding:5px 9px;border-radius:999px;background:var(--card);border:1px solid var(--bd);color:var(--tx);cursor:pointer;white-space:nowrap}
+.gps{background:rgba(16,185,129,.15);color:var(--ac);border-color:rgba(16,185,129,.4)}
+.gps.warn{background:rgba(245,158,11,.15);color:var(--am);border-color:rgba(245,158,11,.4)}
+.gps.err{background:rgba(239,68,68,.15);color:#fca5a5;border-color:rgba(239,68,68,.4)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:15px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.box{background:var(--c2);border:1px solid var(--bd);border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:6px;text-align:left}
+.gate{margin-top:20px;text-align:center;align-items:center}
+.demo-link{background:transparent;border:none;color:#64748b;font-size:.75rem;margin-top:8px;cursor:pointer;text-decoration:underline}
+.badge{font-size:.64rem;font-weight:800;padding:2px 7px;border-radius:999px;text-transform:uppercase}
+.req{background:rgba(239,68,68,.2);color:#fca5a5}.rec{background:rgba(245,158,11,.2);color:#fde68a}.ok{background:rgba(16,185,129,.2);color:#6ee7b7}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;background:var(--card);padding:4px;border-radius:12px;border:1px solid var(--bd)}
+.tab{padding:8px 3px;border:none;background:transparent;color:var(--mu);font-weight:700;font-size:.74rem;border-radius:8px;cursor:pointer}.tab.on{background:#1e293b;color:#fff}
+.tgl{background:var(--card);border:1.5px solid var(--bd);color:var(--tx);padding:9px;border-radius:11px;font-size:.78rem;font-weight:700;cursor:pointer}
+.tgl.t{background:rgba(245,158,11,.2);border-color:var(--am);color:#fcd34d}.tgl.e{background:#fff;border-color:#fff;color:#000}
+.ban{padding:10px 12px;border-radius:11px;font-size:.78rem;line-height:1.38;display:none}.ban.show{display:block}
+.ban.am{background:rgba(245,158,11,.15);border:1px solid var(--am);color:#fde68a}
+.ban.rd{background:rgba(239,68,68,.18);border:1px solid var(--rd);color:#fecaca}
+.ban.bl{background:rgba(59,130,246,.14);border:1px solid var(--bl);color:#bfdbfe}
+.act{width:100%;border:none;border-radius:15px;padding:14px 15px;text-align:left;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.act strong{font-size:.98rem;display:block}.act small{font-size:.74rem;opacity:.9;display:block;margin-top:2px}
+body.easy .act{padding:19px 16px;border:3px solid #fff}body.easy .act strong{font-size:1.2rem}
+.bg-g{background:linear-gradient(135deg,#059669,#10b981)}.bg-b{background:linear-gradient(135deg,#1d4ed8,#3b82f6)}
+.bg-d{background:#182032;border:1.5px solid #334155}.bg-p{background:linear-gradient(135deg,#6d28d9,#8b5cf6)}
+.bg-r{background:linear-gradient(135deg,#b91c1c,#ef4444)}
+.btn{border:none;border-radius:10px;padding:9px 12px;font-size:.8rem;font-weight:700;cursor:pointer;background:#1e293b;color:#fff}
+.btn.g{background:var(--ac);color:#042f2e}.btn.b{background:var(--bl)}.btn.a{background:var(--am);color:#1c1100}.btn.r{background:var(--rd)}
+.full{width:100%;padding:12px;font-size:.9rem}
+label{font-size:.7rem;font-weight:700;color:var(--mu);text-transform:uppercase;display:block;margin-bottom:4px}
+input,select,textarea{width:100%;padding:9px 11px;border-radius:9px;border:1px solid #334155;background:#0b1120;color:#fff;font-size:.88rem}
+textarea{min-height:62px;resize:vertical}
+.chip{background:var(--c2);border:1.5px solid #334155;color:var(--tx);padding:6px 10px;border-radius:999px;font-size:.75rem;font-weight:700;cursor:pointer}
+.chip.on{background:rgba(16,185,129,.2);border-color:var(--ac);color:#6ee7b7}
+.fc{position:fixed;inset:0;z-index:999;display:none;flex-direction:column;justify-content:space-between;align-items:center;padding:60px 22px 44px;text-align:center}
+.fc.show{display:flex}.fc.ios{background:radial-gradient(circle at top,#334155,#0f172a 70%)}
+.fc.sam{background:linear-gradient(160deg,#064e3b,#0f172a 55%,#1e1b4b)}.fc.and{background:linear-gradient(180deg,#1e293b,#020617)}
+.av{width:88px;height:88px;border-radius:50%;background:rgba(255,255,255,.15);display:grid;place-items:center;font-size:2.2rem;font-weight:700;margin:0 auto}
+.cc{width:68px;height:68px;border-radius:50%;border:none;font-size:1.5rem;color:#fff;cursor:pointer;display:grid;place-items:center}
+.modal{position:fixed;inset:0;background:rgba(2,6,23,.84);z-index:950;display:none;align-items:center;justify-content:center;padding:14px}
+.modal.show{display:flex}.mcard{background:var(--card);border:1.5px solid var(--bd);border-radius:15px;padding:14px;width:100%;max-width:410px;max-height:86vh;overflow-y:auto;display:flex;flex-direction:column;gap:9px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1e293b;color:#fff;border:1px solid #475569;padding:10px 14px;border-radius:11px;font-size:.82rem;font-weight:600;display:none;z-index:1050;max-width:92%;text-align:center}
+.toast.show{display:block}
+</style>
+</head>
+<body>
+<div class="app">
+<section id="scrGate" class="card gate hidden">
+  <div class="logo">NT</div>
+  <h2>Official NightTap Tag Required</h2>
+  <p class="sub">Tap your NightTap ring, bracelet, or charm against your phone to unlock your safety dashboard.</p>
+ 
+</section>
+
+<section id="scrActivate" class="card hidden">
+  <div class="row"><div class="logo">NT</div><div><h2>Activate NightTap</h2><span class="sub">To activate NightTap, please complete the following actions:</span></div></div>
+  <div class="box">
+    <div class="between"><h3>1. Location</h3><span class="badge req">Required</span></div>
+    <p class="sub">Needed to text live GPS coordinates, auto-fill Uber/Bolt pickups, and share pinpoint updates while active. Set browser permission to Allow (keep NightTap open on nights out; PWAs cannot force OS background GPS).</p>
+    <button class="btn g" onclick="requestLocPermission()">Enable Location</button>
+  </div>
+  <div class="box">
+    <div class="between"><h3>2. Preferred Transport App</h3><span class="badge ok">UK Apps</span></div>
+    <p class="sub">UK ride apps so Get Ride Home opens with your live pickup and saved return address ready.</p>
+    <select id="actRide"><option value="uber">Uber (UK)</option><option value="bolt">Bolt (UK)</option><option value="taxi">Local Taxi (phone)</option></select>
+  </div>
+  <div class="box">
+    <div class="between"><h3>3. Secure Your Payments</h3><span class="badge rec">Recommended</span></div>
+    <p class="sub">NightTap never stores card details. Add card, Apple Pay, or Google Pay inside Uber or Bolt now.</p>
+    <button class="btn b" onclick="openRidePayment()">Open Uber / Bolt Payment Setup</button>
+  </div>
+  <div class="box">
+    <div class="between"><h3>4. Contacts &amp; Microphone</h3><span class="badge rec">Optional</span></div>
+    <p class="sub">Contacts receive emergency texts, calls, and pinpoint shares. Microphone records custom Fake Call voice clips (e.g. Dad) on this phone only.</p>
+    <button class="btn" onclick="requestMicPermission()">Allow Microphone</button>
+  </div>
+  <button class="btn g full" onclick="finishActivation()">Continue to Phone Sign-In</button>
+</section>
+
+<section id="scrAuth" class="card hidden">
+  <div class="row"><div class="logo">NT</div><div><h2>Sign In to NightTap</h2><span class="sub">Phone number &amp; username profile (saved on this device)</span></div></div>
+  <div><label>Phone Number (Required)</label><input id="authPhone" type="tel" placeholder="e.g. 07700 900123"></div>
+  <div><label>Username (Required)</label><input id="authUser" type="text" placeholder="e.g. @savage_j"></div>
+  <div><label>First Name</label><input id="authName" type="text" placeholder="e.g. Sam"></div>
+  <button class="btn g full" onclick="signInUser()">Sign In &amp; Open NightTap</button>
+</section>
+<div id="scrApp" class="hidden" style="display:flex;flex-direction:column;gap:10px">
+  <div class="hdr between">
+    <div class="row"><div class="logo">NT</div><div><h1>NightTap</h1><span id="whoLabel" class="sub">Signed in</span></div></div>
+    <div class="row">
+      <button class="pill" onclick="openLiveViewer()">Live (<span id="liveCount">0</span>)</button>
+      <div id="gpsPill" class="pill gps err">GPS Off</div>
+    </div>
+  </div>
+  <div class="g2">
+    <button id="tTest" class="tgl" onclick="togglePref('test')">Test Mode: OFF</button>
+    <button id="tEasy" class="tgl" onclick="togglePref('easy')">Easy-Read: OFF</button>
+  </div>
+  <div id="banTest" class="ban am"><strong>Test Mode ON:</strong> Actions simulate safely without sending real texts or calls.</div>
+  <div id="banBat" class="ban rd"><strong>Low Battery (&lt;15%):</strong> Send your live GPS pin now before your phone powers off.</div>
+  <div id="banMed" class="ban bl">
+    <strong>Medical Sheet Highly Recommended:</strong> Add allergies and conditions so NightTap can read them aloud in an emergency.
+    <div class="row" style="margin-top:6px"><button class="btn b" onclick="switchTab('med')">Fill Out</button><button class="btn" onclick="snoozeMed()">Later</button></div>
+  </div>
+  <div class="g4">
+    <button id="tabSafety" class="tab on" onclick="switchTab('safety')">Safety</button>
+    <button id="tabPre" class="tab" onclick="switchTab('pre')">Pre-Night</button>
+    <button id="tabMed" class="tab" onclick="switchTab('med')">Medical</button>
+    <button id="tabSetup" class="tab" onclick="switchTab('setup')">Setup</button>
+  </div>
+  <div id="vSafety" style="display:flex;flex-direction:column;gap:9px">
+    <button class="act bg-g" onclick="sendGPS()"><div><strong>Text My Live GPS Location</strong><small>Includes coordinates &amp; tonight's plan</small></div><span>&rarr;</span></button>
+    <button class="act bg-b" onclick="callPrimary()"><div><strong id="ttlPri">Call Trusted Contact</strong><small id="subPri">Tap to dial immediately</small></div><span>&rarr;</span></button>
+    <button class="act bg-d" onclick="openSilentModal()"><div><strong>Can't Speak — AI Voice Alert</strong><small>Reads name, GPS, plan, medical &amp; quick note</small></div><span>&rarr;</span></button>
+    <button class="act bg-d" onclick="toggleDrawer()"><div><strong>Trusted &amp; Backup Contacts (Up to 5)</strong><small>Call, text, or set pinpoint location sharing</small></div><span>&#9662;</span></button>
+    <div id="drawer" class="card hidden"></div>
+    <button class="act bg-d" onclick="launchRide()"><div><strong id="ttlRide">Get Ride Home (Uber)</strong><small>Auto-fills current GPS &amp; saved destination</small></div><span>&rarr;</span></button>
+    <button class="act bg-p" onclick="scheduleFakeCall()"><div><strong>Fake Incoming Call</strong><small>Auto-matched phone UI, ringtone &amp; voice</small></div><span>&rarr;</span></button>
+    <button class="act bg-r" onclick="callEmergency()"><div><strong id="ttlEm">Call 999 Emergency</strong><small>UK Silent Solution: stay quiet &amp; press 55 if prompted</small></div><span>&rarr;</span></button>
+  </div>
+  <div id="vPre" class="card hidden">
+    <h3>Pre-Night-Out Plan Category</h3>
+    <p class="sub">Stamped with the exact time and read in your Silent AI Voice script and GPS texts.</p>
+    <div id="catChips" class="row wrap"></div>
+    <div><label>Custom Category</label><input id="catCustom" type="text" placeholder="e.g. Birthday dinner in Digbeth"></div>
+    <p id="catStamp" class="sub">No category stamped yet tonight.</p>
+    <div><label>Return Destination (for Uber / Bolt)</label><input id="preHome" type="text" placeholder="e.g. 10 High Street, Birmingham"></div>
+    <div><label>What I'm Wearing (optional)</label><input id="preOutfit" type="text" placeholder="e.g. Black jacket, white trainers"></div>
+    <button class="btn g full" onclick="savePreNight()">Save &amp; Timestamp Plan</button>
+    <h3>Fake Call Voice Prompts (e.g. Dad)</h3>
+    <p class="sub">Tap Record, read the line aloud, tap Stop. Plays back with pause detection when you answer.</p>
+    <div id="voiceList" style="display:flex;flex-direction:column;gap:7px"></div>
+  </div>
+  <div id="vMed" class="card hidden">
+    <div class="between"><h3>Medical Sheet</h3><span class="badge rec">Highly Recommended</span></div>
+    <div><label>Pronouns (for voice script)</label><select id="medPro"><option value="they">they / their</option><option value="she">she / her</option><option value="he">he / him</option></select></div>
+    <div><label>Allergies</label><input id="medAllergy" type="text" placeholder="e.g. Penicillin, peanuts"></div>
+    <div><label>Conditions</label><input id="medCond" type="text" placeholder="e.g. Asthma, diabetes"></div>
+    <div><label>Medications</label><input id="medMeds" type="text" placeholder="e.g. Salbutamol inhaler"></div>
+    <div><label>Blood Type / Extra Notes</label><textarea id="medNotes" placeholder="Optional details for responders"></textarea></div>
+    <button class="btn g full" onclick="saveMed()">Save Medical Sheet</button>
+    <button class="btn b full" onclick="readMedAloud()">Read Medical Sheet Aloud</button>
+  </div>
+  <div id="vSetup" class="card hidden">
+    <div class="g2">
+      <div><label>Primary Name</label><input id="sPriName" type="text" placeholder="Name"></div>
+      <div><label>Primary Phone</label><input id="sPriPhone" type="tel" placeholder="Phone"></div>
+    </div>
+    <div><label>Backup / Trusted Contacts (Up to 5)</label><div id="bInputs" style="display:flex;flex-direction:column;gap:6px"></div></div>
+    <div><label>Transport App</label><select id="sRide"><option value="uber">Uber</option><option value="bolt">Bolt</option><option value="taxi">Local Taxi</option></select></div>
+    <div><label>Local Taxi Phone</label><input id="sTaxi" type="tel" placeholder="Optional taxi number"></div>
+    <div class="box">
+      <strong>Ultra-Detect Fake Call Phone Model</strong>
+      <span id="detInfo" class="sub">Checking device...</span>
+      <button class="btn b" onclick="confirmDetected()">Confirm Detected</button>
+      <label>Not right or unsure? Type phone model manually</label>
+      <input id="sModel" type="text" placeholder="e.g. iPhone 13 or Samsung S24">
+      <select id="sUiStyle"><option value="auto">Auto from model</option><option value="ios">iPhone / iOS UI &amp; tone</option><option value="sam">Samsung Galaxy UI &amp; tone</option><option value="and">Android / Pixel UI &amp; tone</option></select>
+    </div>
+    <div class="g2">
+      <div><label>Fake Caller Name</label><input id="sCaller" type="text" placeholder="Dad"></div>
+      <div><label>Ring Delay</label><select id="sDelay"><option value="5">5s</option><option value="15">15s</option><option value="30">30s</option><option value="60">60s</option></select></div>
+    </div>
+    <div><label>Emergency Number</label><select id="sEm"><option value="999">999 (UK)</option><option value="112">112 (EU)</option><option value="911">Emergency Services</option><option value="000">000 (AU)</option></select></div>
+    <button class="btn g full" onclick="saveSetup()">Save Settings</button>
+    <button class="btn full" onclick="resetAll()">Reset Local Data</button>
+  </div>
+</div>
+</div>
+<div id="mSilent" class="modal"><div class="mcard">
+  <div class="between"><h3>Silent AI Voice Alert</h3><button class="btn" onclick="closeModals()">Close</button></div>
+  <select id="silTarget" onchange="updateSilentPreview()"><option value="contact">For Trusted Contact</option><option value="emergency">For Emergency Services</option></select>
+  <div><label>Quick Message (keep it short and quick so responders understand fast)</label><textarea id="silNote" oninput="updateSilentPreview()" placeholder="e.g. I am being followed"></textarea></div>
+  <div id="silPreview" class="box sub"></div>
+  <div class="g2"><button class="btn g" onclick="speakSilent()">Speak Script Aloud</button><button class="btn b" onclick="textSilent()">Send as SMS</button></div>
+  <p class="sub">UK Silent Solution: on a real call to emergency services, stay quiet and press 55 when prompted.</p>
+</div></div>
+
+<div id="mLive" class="modal"><div class="mcard">
+  <div class="between"><h3>Pinpoint Location Access</h3><button class="btn" onclick="closeModals()">Close</button></div>
+  <p class="sub">Select a trusted contact to inspect shared pinpoint access (local demo; cross-phone live sync needs a backend).</p>
+  <div id="liveList" style="display:flex;flex-direction:column;gap:7px"></div>
+  <div id="livePin" class="box hidden"></div>
+</div></div>
+
+<div id="fakeCall" class="fc ios">
+  <div>
+    <div id="fcAv" class="av">D</div>
+    <h2 id="fcName" style="font-size:2rem;margin-top:10px">Dad</h2>
+    <p id="fcSub" class="sub" style="font-size:.95rem;color:#cbd5e1;margin-top:4px">mobile · incoming call...</p>
+    <p id="fcTag" class="sub" style="margin-top:6px"></p>
+  </div>
+  <div class="row" style="gap:52px">
+    <button class="cc" style="background:#ef4444" onclick="endFakeCall()" aria-label="End">✕</button>
+    <button id="fcAcc" class="cc" style="background:#22c55e" onclick="acceptFakeCall()" aria-label="Accept">Call</button>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+<script>
+const KEY = 'nighttap.v4';
+const CATS = ['Drinking / Pubs', 'Partying with friends', 'First date', 'Gig / Concert', 'Solo walk', 'Custom'];
+const PROMPTS = [
+  'Hey, where are you right now?',
+  'Okay stay on the line, come home now.',
+  'I am five minutes away, stay where people are.'
+];
+const EMPTY_BACKUPS = () => [0, 1, 2, 3, 4].map(() => ({ name: '', phone: '', share: 'off' }));
+const DEF = {
+  hw: false, act: false, auth: null, test: false, easy: false,
+  priName: '', priPhone: '', backups: EMPTY_BACKUPS(),
+  home: '', outfit: '', cat: '', catTime: '',
+  ride: 'uber', taxi: '', caller: 'Dad', delay: 5, em: '999',
+  model: '', uiStyle: 'auto',
+  med: { pro: 'they', allergy: '', cond: '', meds: '', notes: '' },
+  medSnooze: 0, clips: {}, log: []
+};
+function loadStore() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
+}
+let S = Object.assign({}, DEF, loadStore());
+S.med = Object.assign({}, DEF.med, S.med || {});
+if (!Array.isArray(S.backups) || S.backups.length !== 5) S.backups = EMPTY_BACKUPS();
+let pos = null, tTimer, fcTimer, ringInt, callSecInt, audioCtx, recObj, recIdx = -1, recChunks = [], clipStep = 0, listenRaf, lastLoud = 0;
+const $ = id => document.getElementById(id);
+const clean = p => String(p || '').replace(/[^\d+]/g, '');
+const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Storage full on this device'); }
+}
+function toast(m) {
+  const t = $('toast');
+  t.textContent = m;
+  t.classList.add('show');
+  clearTimeout(tTimer);
+  tTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+function logEv(m) {
+  S.log = (S.log || []).slice(-24);
+  S.log.push(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' ' + m);
+  save();
+}
+function detectDevice() {
+  const ua = navigator.userAgent || '';
+  if (/iPhone|iPad|iPod/i.test(ua)) return { label: 'Apple iPhone (iOS — exact model hidden by browser)', style: 'ios' };
+  if (/SM-|Samsung/i.test(ua)) return { label: 'Samsung Galaxy (Android)', style: 'sam' };
+  if (/Android/i.test(ua)) return { label: 'Android device', style: 'and' };
+  return { label: 'Desktop / unknown phone (type model below)', style: 'and' };
+}
+function activeStyle() {
+  if (S.uiStyle && S.uiStyle !== 'auto') return S.uiStyle;
+  const m = (S.model || '').toLowerCase();
+  if (m.indexOf('iphone') > -1 || m.indexOf('ios') > -1) return 'ios';
+  if (m.indexOf('samsung') > -1 || m.indexOf('galaxy') > -1) return 'sam';
+  if (m) return 'and';
+  return detectDevice().style;
+}
+function unlockHardware() { S.hw = true; save(); route(); }
+function requestLocPermission() {
+  if (!navigator.geolocation) return toast('No GPS on this browser');
+  navigator.geolocation.getCurrentPosition(p => { onPos(p); toast('Location enabled'); }, () => toast('Allow location in browser settings'), { enableHighAccuracy: true });
+}
+function openRidePayment() {
+  const r = $('actRide').value;
+  S.ride = r; save();
+  if (r === 'uber') window.open('https://uber.com', '_blank');
+  else if (r === 'bolt') window.open('https://bolt.eu', '_blank');
+  else toast('Local taxi selected — pay driver or taxi app directly');
+}
+function requestMicPermission() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast('Mic unavailable in this browser');
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(st => { st.getTracks().forEach(t => t.stop()); toast('Microphone ready'); }).catch(() => toast('Microphone permission denied'));
+}
+function finishActivation() {
+  if (!pos) return toast('Please enable Location first to continue');
+  S.ride = $('actRide').value;
+  S.act = true;
+  save();
+  route();
+}
+
+function signInUser() {
+  const ph = clean($('authPhone').value), un = $('authUser').value.trim(), nm = $('authName').value.trim();
+  if (!ph || !un) return toast('Enter both phone number and username');
+  S.auth = { phone: ph, user: un, name: nm || un };
+  logEv('Signed in as ' + un);
+  save(); route();
+}
+function route() {
+  const hasTap = location.search.indexOf('tap=NT-PRO/V2-2026') > -1 || S.hw;
+  ['scrGate', 'scrActivate', 'scrAuth', 'scrApp'].forEach(id => $(id).classList.add('hidden'));
+  if (!hasTap) return $('scrGate').classList.remove('hidden');
+  S.hw = true;
+  if (!S.act) return $('scrActivate').classList.remove('hidden');
+  if (!S.auth) return $('scrAuth').classList.remove('hidden');
+  $('scrApp').classList.remove('hidden');
+  renderApp(); startGps(); startBattery();
+}
+function renderApp() {
+  document.body.classList.toggle('easy', !!S.easy);
+  $('tTest').textContent = 'Test Mode: ' + (S.test ? 'ON' : 'OFF');
+  $('tTest').className = 'tgl' + (S.test ? ' t' : '');
+  $('tEasy').textContent = 'Easy-Read: ' + (S.easy ? 'ON' : 'OFF');
+  $('tEasy').className = 'tgl' + (S.easy ? ' e' : '');
+  $('banTest').classList.toggle('show', !!S.test);
+  const medEmpty = !S.med.allergy && !S.med.cond && !S.med.meds;
+  $('banMed').classList.toggle('show', medEmpty && Date.now() > (S.medSnooze || 0));
+  $('whoLabel').textContent = S.auth.user + ' · ' + S.auth.phone;
+  $('ttlPri').textContent = S.priName ? 'Call ' + S.priName : 'Call Trusted Contact';
+  $('subPri').textContent = S.priPhone || 'Add primary contact in Setup';
+  const rn = { uber: 'Uber', bolt: 'Bolt', taxi: 'Local Taxi' }[S.ride] || 'Uber';
+  $('ttlRide').textContent = 'Get Ride Home (' + rn + ')';
+  $('ttlEm').textContent = 'Call ' + (S.em || '999') + ' Emergency';
+  $('liveCount').textContent = S.backups.filter(b => clean(b.phone) && b.share !== 'off').length;
+  renderCatChips(); renderVoicePrompts(); fillForms();
+}
+function togglePref(k) { S[k] = !S[k]; save(); renderApp(); }
+function snoozeMed() { S.medSnooze = Date.now() + 86400000; save(); renderApp(); }
+function switchTab(t) {
+  [['safety','tabSafety','vSafety'],['pre','tabPre','vPre'],['med','tabMed','vMed'],['setup','tabSetup','vSetup']].forEach(x => {
+    $(x[1]).classList.toggle('on', x[0] === t);
+    $(x[2]).classList.toggle('hidden', x[0] !== t);
+  });
+}
+function onPos(p) { pos = p.coords; $('gpsPill').className = 'pill gps'; $('gpsPill').textContent = 'GPS ±' + Math.round(pos.accuracy) + 'm'; }
+function startGps() {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.watchPosition(onPos, () => {
+    if (!pos) { $('gpsPill').className = 'pill gps warn'; $('gpsPill').textContent = 'GPS Weak'; }
+  }, { enableHighAccuracy: true, maximumAge: 15000 });
+}
+function startBattery() {
+  if (!navigator.getBattery) return;
+  navigator.getBattery().then(b => {
+    const u = () => $('banBat').classList.toggle('show', b.level < 0.15 && !b.charging);
+    u(); b.addEventListener('levelchange', u);
+  }).catch(() => {});
+}
+function gpsText() {
+  const who = (S.auth && (S.auth.name || S.auth.user)) || 'NightTap user';
+  const cat = S.cat ? ' Tonight plan (' + S.catTime + '): ' + S.cat + '.' : '';
+  const wear = S.outfit ? ' Wearing: ' + S.outfit + '.' : '';
+  if (pos) {
+    const coords = pos.latitude.toFixed(6) + ',' + pos.longitude.toFixed(6);
+    return 'NightTap alert from ' + who + ': https://google.com' + coords + cat + wear;
+  }
+  return 'NightTap alert from ' + who + ': GPS unavailable right now, please call me.' + cat + wear;
+}
+function sendGPS() {
+  const n = clean(S.priPhone);
+  if (!n) return toast('Add Primary Contact in Setup first');
+  if (S.test) return toast('TEST: ' + gpsText());
+  location.href = 'sms:' + n + (isIOS ? '&' : '?') + 'body=' + encodeURIComponent(gpsText());
+}
+function callPrimary() {
+  const n = clean(S.priPhone);
+  if (!n) return toast('Add Primary Contact in Setup first');
+  if (S.test) return toast('TEST: would call ' + n);
+  location.href = 'tel:' + n;
+}
+function toggleDrawer() {
+  const d = $('drawer');
+  d.classList.toggle('hidden');
+  if (!d.classList.contains('hidden')) renderDrawer();
+}
+function renderDrawer() {
+  const html = S.backups.map((b, i) => {
+    if (!clean(b.phone)) return '';
+    return '<div class="box"><strong>' + esc(b.name || 'Backup ' + (i + 1)) + '</strong>' +
+      '<span class="sub">' + esc(b.phone) + '</span>' +
+      '<div class="row wrap">' +
+      '<button class="btn g" onclick="smsBackup(' + i + ')">Text GPS</button>' +
+      '<button class="btn b" onclick="dialBackup(' + i + ')">Call</button>' +
+      '<select style="width:auto" onchange="setShare(' + i + ',this.value)">' +
+      '<option value="off"' + (b.share === 'off' ? ' selected' : '') + '>Share: Off</option>' +
+      '<option value="always"' + (b.share === 'always' ? ' selected' : '') + '>Always (open)</option>' +
+      '<option value="10m"' + (b.share === '10m' ? ' selected' : '') + '>Every 10 min</option>' +
+      '<option value="temp"' + (b.share === 'temp' ? ' selected' : '') + '>Temporary</option>' +
+      '</select></div></div>';
+  }).join('');
+  $('drawer').innerHTML = html || '<p class="sub">No backup contacts yet — add up to 5 in Setup.</p>';
+}
+function setShare(i, v) { S.backups[i].share = v; save(); renderApp(); }
+function smsBackup(i) {
+  const b = S.backups[i];
+  if (S.test) return toast('TEST: text ' + b.name);
+  location.href = 'sms:' + clean(b.phone) + (isIOS ? '&' : '?') + 'body=' + encodeURIComponent(gpsText());
+}
+function dialBackup(i) {
+  const b = S.backups[i];
+  if (S.test) return toast('TEST: call ' + b.name);
+  location.href = 'tel:' + clean(b.phone);
+}
+function launchRide() {
+  if (S.ride === 'taxi') {
+    const t = clean(S.taxi);
+    if (!t) return toast('Add local taxi number in Setup');
+    return S.test ? toast('TEST: call taxi ' + t) : (location.href = 'tel:' + t);
+  }
+  if (S.test) return toast('TEST: open ' + S.ride + ' to ' + (S.home || 'saved home'));
+  if (S.ride === 'uber') {
+    let u = 'https://uber.com';
+    if (S.home) u += '&dropoff[formatted_address]=' + encodeURIComponent(S.home);
+    location.href = u;
+  } else {
+    location.href = 'https://bolt.eu';
+  }
+}
+function callEmergency() {
+  const e = S.em || '999';
+  if (S.test) return toast('TEST: would dial ' + e);
+  if (confirm('Call ' + e + ' emergency services now?')) location.href = 'tel:' + e;
+}
+function renderCatChips() {
+  $('catChips').innerHTML = CATS.map(c => '<button type="button" class="chip' + (S.cat === c ? ' on' : '') + '" onclick="pickCat(\'' + c.replace(/'/g, "\\'") + '\')">' + esc(c) + '</button>').join('');
+  $('catStamp').textContent = S.cat ? 'Stamped at ' + S.catTime + ': ' + S.cat : 'No category stamped yet tonight.';
+}
+function pickCat(c) {
+  S.cat = c;
+  S.catTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  save(); renderCatChips();
+}
+function savePreNight() {
+  const cust = $('catCustom').value.trim();
+  if (cust) {
+    S.cat = cust;
+    S.catTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+  S.home = $('preHome').value.trim();
+  S.outfit = $('preOutfit').value.trim();
+  save(); renderCatChips(); toast('Pre-Night-Out plan saved');
+}
+function saveMed() {
+  S.med = {
+    pro: $('medPro').value,
+    allergy: $('medAllergy').value.trim(),
+    cond: $('medCond').value.trim(),
+    meds: $('medMeds').value.trim(),
+    notes: $('medNotes').value.trim()
+  };
+  save(); renderApp(); toast('Medical sheet saved locally');
+}
+function medSummary() {
+  const p = [];
+  if (S.med.allergy) p.push('Allergies: ' + S.med.allergy);
+  if (S.med.cond) p.push('Conditions: ' + S.med.cond);
+  if (S.med.meds) p.push('Medications: ' + S.med.meds);
+  if (S.med.notes) p.push('Notes: ' + S.med.notes);
+  return p.length ? p.join('. ') + '.' : '';
+}
+function speak(txt) {
+  if (!window.speechSynthesis) return toast('Speech unavailable');
+  speechSynthesis.cancel();
+  speechSynthesis.speak(new SpeechSynthesisUtterance(txt));
+}
+function readMedAloud() { speak(medSummary() || 'No medical details saved yet.'); }
+function buildSilent() {
+  const nm = (S.auth && (S.auth.name || S.auth.user)) || 'the user';
+  const pro = S.med.pro === 'she' ? 'she is' : (S.med.pro === 'he' ? 'he is' : 'they are');
+  const loc = pos ? 'at coordinates ' + pos.latitude.toFixed(5) + ', ' + pos.longitude.toFixed(5) : 'at an unavailable GPS location';
+  const cat = S.cat ? ' Selected category for tonight was set at ' + S.catTime + ' as ' + S.cat + '.' : '';
+  const med = medSummary() ? ' Medical notes: ' + medSummary() : '';
+  const note = $('silNote').value.trim();
+  const nt = note ? ' Personal message: ' + note + '.' : '';
+  const head = $('silTarget').value === 'emergency'
+    ? 'NightTap services requesting emergency assistance on behalf of ' + nm + ', currently ' + loc + ', because ' + pro + ' unable to speak right now.'
+    : 'Hey, this is NightTap services calling on behalf of ' + nm + ', currently ' + loc + '. For whatever reason ' + pro + ' unable to speak right now and requested your assistance.';
+  return head + cat + med + nt;
+}
+function openSilentModal() { $('mSilent').classList.add('show'); updateSilentPreview(); }
+function updateSilentPreview() { $('silPreview').textContent = buildSilent(); }
+function speakSilent() { speak(buildSilent()); logEv('Spoke Silent AI Voice alert'); }
+function textSilent() {
+  const n = clean(S.priPhone);
+  if (!n) return toast('Add Primary Contact in Setup');
+  if (S.test) return toast('TEST: ' + buildSilent());
+  location.href = 'sms:' + n + (isIOS ? '&' : '?') + 'body=' + encodeURIComponent(buildSilent());
+}
+function openLiveViewer() {
+  const list = S.backups.filter(b => clean(b.phone) && b.share !== 'off');
+  $('livePin').classList.add('hidden');
+  $('liveList').innerHTML = list.length
+    ? list.map(b => '<button class="btn b" onclick="showPin(\'' + esc(b.name || b.phone).replace(/'/g, "\\'") + '\',\'' + esc(b.share) + '\')">View ' + esc(b.name || b.phone) + ' (' + esc(b.share) + ')</button>').join('')
+    : '<p class="sub">No contacts have active location sharing turned on yet. Open Trusted &amp; Backup Contacts to enable it.</p>';
+  $('mLive').classList.add('show');
+}
+function showPin(who, mode) {
+  const p = $('livePin');
+  p.classList.remove('hidden');
+  p.innerHTML = '<strong>' + who + ' (' + mode + ')</strong><span class="sub">' + (pos ? 'Pinpoint: ' + pos.latitude.toFixed(6) + ', ' + pos.longitude.toFixed(6) : 'Waiting for GPS lock') + '</span>';
+}
+function closeModals() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('show')); }
+function renderVoicePrompts() {
+  $('voiceList').innerHTML = PROMPTS.map((p, i) =>
+    '<div class="box"><span class="sub">&ldquo;' + esc(p) + '&rdquo;</span><div class="row">' +
+    '<button class="btn' + (recIdx === i ? ' r' : ' g') + '" onclick="toggleRec(' + i + ')">' + (recIdx === i ? 'Stop Recording' : 'Record Line ' + (i + 1)) + '</button>' +
+    (S.clips[i] ? '<span class="badge ok">Saved</span>' : '') + '</div></div>'
+  ).join('');
+}
+function toggleRec(i) {
+  if (recObj && recIdx === i) { recObj.stop(); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast('Mic not supported');
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(st => {
+    recChunks = []; recIdx = i; recObj = new MediaRecorder(st);
+    recObj.ondataavailable = e => recChunks.push(e.data);
+    recObj.onstop = () => {
+      st.getTracks().forEach(t => t.stop());
+      const rd = new FileReader();
+      rd.onloadend = () => { S.clips[i] = rd.result; recIdx = -1; recObj = null; save(); renderVoicePrompts(); };
+      rd.readAsDataURL(new Blob(recChunks, { type: 'audio/webm' }));
+    };
+    recObj.start(); renderVoicePrompts();
+  }).catch(() => toast('Allow microphone access first'));
+}
+function playTone(st) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    audioCtx.resume();
+    const n = audioCtx.currentTime;
+    const freqs = st === 'ios' ? [523, 659, 784, 659] : (st === 'sam' ? [440, 554, 659] : [440, 480]);
+    freqs.forEach((f, idx) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.frequency.value = f; g.gain.value = 0.09;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(n + idx * 0.18); o.stop(n + idx * 0.18 + 0.16);
+    });
+  } catch (e) {}
+}
+function scheduleFakeCall() {
+  const d = parseInt(S.delay || 5, 10);
+  clearTimeout(fcTimer);
+  toast('Fake call from ' + (S.caller || 'Dad') + ' in ' + d + 's');
+  fcTimer = setTimeout(() => {
+    const st = activeStyle(), el = $('fakeCall');
+    el.className = 'fc show ' + st;
+    $('fcName').textContent = S.caller || 'Dad';
+    $('fcAv').textContent = (S.caller || 'D').charAt(0).toUpperCase();
+    $('fcSub').textContent = 'mobile · incoming call...';
+    $('fcTag').textContent = 'Matched UI: ' + st.toUpperCase();
+    $('fcAcc').classList.remove('hidden');
+    playTone(st);
+    ringInt = setInterval(() => playTone(st), 2600);
+  }, d * 1000);
+}
+function playNextClip() {
+  const url = S.clips[clipStep];
+  if (!url) return;
+  const a = new Audio(url);
+  clipStep++;
+  a.onended = () => watchReplyPause();
+  a.play().catch(() => {});
+}
+function watchReplyPause() {
+  if (!S.clips[clipStep] || !navigator.mediaDevices) return;
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(st => {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const an = ctx.createAnalyser(), src = ctx.createMediaStreamSource(st);
+    src.connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    lastLoud = Date.now();
+    const tick = () => {
+      if (!$('fakeCall').classList.contains('show')) { st.getTracks().forEach(t => t.stop()); return; }
+      an.getByteTimeDomainData(buf);
+      let peak = 0;
+      for (let i = 0; i < buf.length; i++) peak = Math.max(peak, Math.abs(buf[i] - 128));
+      if (peak > 10) lastLoud = Date.now();
+      if (Date.now() - lastLoud > 2200) { st.getTracks().forEach(t => t.stop()); playNextClip(); return; }
+      listenRaf = requestAnimationFrame(tick);
+    };
+    tick();
+  }).catch(() => setTimeout(playNextClip, 2500));
+}
+function acceptFakeCall() {
+  clearInterval(ringInt);
+  $('fcAcc').classList.add('hidden');
+  let sec = 0; clipStep = 0;
+  $('fcSub').textContent = '00:00';
+  callSecInt = setInterval(() => {
+    sec++;
+    $('fcSub').textContent = String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+  }, 1000);
+  if (S.clips[0]) playNextClip();
+}
+function endFakeCall() {
+  clearInterval(ringInt); clearInterval(callSecInt); cancelAnimationFrame(listenRaf);
+  $('fakeCall').classList.remove('show');
+}
+function fillForms() {
+  $('sPriName').value = S.priName;
+  $('sPriPhone').value = S.priPhone;
+  $('sRide').value = S.ride;
+  $('sTaxi').value = S.taxi;
+  $('sModel').value = S.model;
+  $('sUiStyle').value = S.uiStyle;
+  $('sCaller').value = S.caller;
+  $('sDelay').value = String(S.delay);
+  $('sEm').value = S.em;
+  $('detInfo').textContent = 'Detected: ' + detectDevice().label;
+  $('preHome').value = S.home;
+  $('preOutfit').value = S.outfit;
+  $('catCustom').value = '';
+  $('medPro').value = S.med.pro;
+  $('medAllergy').value = S.med.allergy;
+  $('medCond').value = S.med.cond;
+  $('medMeds').value = S.med.meds;
+  $('medNotes').value = S.med.notes;
+  $('bInputs').innerHTML = S.backups.map((b, i) =>
+    '<div class="g2"><input id="bn' + i + '" placeholder="Backup ' + (i + 1) + ' name" value="' + esc(b.name) + '">' +
+    '<input id="bp' + i + '" type="tel" placeholder="Phone" value="' + esc(b.phone) + '"></div>'
+  ).join('');
+}
+function confirmDetected() {
+  const d = detectDevice();
+  S.uiStyle = d.style;
+  save();
+  toast('Confirmed ' + d.style.toUpperCase() + ' UI & tone');
+}
+function saveSetup() {
+  S.priName = $('sPriName').value.trim();
+  S.priPhone = $('sPriPhone').value.trim();
+  S.ride = $('sRide').value;
+  S.taxi = $('sTaxi').value.trim();
+  S.model = $('sModel').value.trim();
+  S.uiStyle = $('sUiStyle').value;
+  S.caller = $('sCaller').value.trim() || 'Dad';
+  S.delay = parseInt($('sDelay').value, 10) || 5;
+  S.em = $('sEm').value;
+  S.backups = S.backups.map((b, i) => ({
+    name: $('bn' + i).value.trim(),
+    phone: $('bp' + i).value.trim(),
+    share: b.share || 'off'
+  }));
+  save(); renderApp(); switchTab('safety'); toast('Settings saved');
+}
+function resetAll() {
+  localStorage.removeItem(KEY);
+  location.reload();
+}
+route();
+</script>
+</body>
+</html>
+<script>
+(function () {
+  document.querySelectorAll('.logo').forEach(el => { el.textContent = '🌙'; });
+  const icons = [
+    ['Text My Live GPS', '📍 '],
+    ['Call Trusted Contact', '📞 '],
+    ['Speak — AI Voice', '🤫 '],
+    ['Trusted & Backup', '👥 '],
+    ['Get Ride Home', '🚕 '],
+    ['Fake Incoming Call', '📱 '],
+    ['Emergency', '🚨 ']
+  ];
+  document.querySelectorAll('#vSafety .act strong').forEach(el => {
+    const match = icons.find(([key]) => el.textContent.includes(key));
+    if (match && !el.textContent.startsWith(match[1].trim())) {
+      el.textContent = match[1] + el.textContent;
+    }
+  });
+  const tabIcons = { tabSafety: '🛡️ ', tabPre: '🌙 ', tabMed: '🩺 ', tabSetup: '⚙️ ' };
+  Object.entries(tabIcons).forEach(([id, icon]) => {
+    const el = document.getElementById(id);
+    if (el && !el.textContent.startsWith(icon.trim())) el.textContent = icon + el.textContent;
+  });
+  const s = document.createElement('style');
+  s.textContent = '.logo{box-shadow:0 0 14px rgba(16,185,129,.45)}.act{box-shadow:0 6px 16px rgba(0,0,0,.28)}';
+  document.head.appendChild(s);
+})();
+</script>
+
