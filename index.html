@@ -1,1 +1,1396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#090d16">
+<title>NightTap — One-Tap Safety</title>
+<style>
+:root{
+  --bg:#090d16;--card:#121826;--c2:#0f172a;--bd:#1f293d;--tx:#f8fafc;--mu:#94a3b8;
+  --ac:#10b981;--bl:#3b82f6;--am:#f59e0b;--pu:#8b5cf6;--rd:#ef4444;
+  --nt-pill-bg:rgba(255,255,255,.18);--nt-pill-border:rgba(255,255,255,.28);
+  --nt-action-fg:#ffffff;--nt-lbl-dim:rgba(255,255,255,.45);--nt-lbl-shine:#ffffff;
+}
+body.easy{--bg:#000000;--card:#0a0a0a;--c2:#000000;--bd:#ffffff}
+body.admin-theme{--bg:#050507;--card:#0e0a0c;--c2:#160d11;--bd:#be123c;--ac:#10b981;--bl:#e11d48}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--tx);min-height:100vh;display:flex;justify-content:center;padding:12px}
+.app{width:100%;max-width:440px;display:flex;flex-direction:column;gap:10px;padding-bottom:36px;position:relative}
+.hidden{display:none!important}
+.hdr,.row,.between{display:flex;align-items:center;gap:8px}
+.between{justify-content:space-between}
+.wrap{flex-wrap:wrap}
+.logo{width:36px;height:36px;border-radius:50%;background:rgba(16,185,129,.16);border:2px solid var(--ac);display:grid;place-items:center;font-size:1rem;flex-shrink:0;box-shadow:0 0 14px rgba(16,185,129,.35)}
+body.admin-theme .logo{border-color:#e11d48;box-shadow:0 0 16px rgba(225,29,72,.55)}
+h1{font-size:1.15rem}h2{font-size:1.05rem}h3{font-size:.9rem}
+.sub{font-size:.73rem;color:var(--mu);line-height:1.4}
+.pill{font-size:.7rem;font-weight:700;padding:5px 9px;border-radius:999px;background:var(--card);border:1px solid var(--bd);color:var(--tx);white-space:nowrap}
+.hw-pill{background:rgba(139,92,246,.18);border-color:rgba(139,92,246,.45);color:#ddd6fe}
+.demo-pill{background:rgba(245,158,11,.2);border-color:var(--am);color:#fde68a}
+.adm-pill{background:rgba(225,29,72,.24);border-color:#e11d48;color:#fda4af;box-shadow:0 0 10px rgba(225,29,72,.4)}
+.gps{background:rgba(16,185,129,.15);color:var(--ac);border-color:rgba(16,185,129,.4)}
+.gps.warn{background:rgba(245,158,11,.15);color:var(--am);border-color:rgba(245,158,11,.4)}
+.gps.err{background:rgba(239,68,68,.15);color:#fca5a5;border-color:rgba(239,68,68,.4)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:15px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.box{background:var(--c2);border:1px solid var(--bd);border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:6px;text-align:left}
+.gate{margin-top:46px;text-align:center;align-items:center}
+.help-corner{position:fixed;top:10px;right:12px;background:rgba(18,24,38,.94);border:1px solid #334155;border-radius:999px;padding:6px 12px;color:#e2e8f0;font-size:.75rem;font-weight:700;cursor:pointer;z-index:120}
+.badge{font-size:.63rem;font-weight:800;padding:2px 7px;border-radius:999px;text-transform:uppercase}
+.req{background:rgba(239,68,68,.2);color:#fca5a5}.rec{background:rgba(245,158,11,.2);color:#fde68a}.ok{background:rgba(16,185,129,.2);color:#6ee7b7}.adm-b{background:rgba(225,29,72,.25);color:#fda4af}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;background:var(--card);padding:4px;border-radius:12px;border:1px solid var(--bd)}
+.tabs.has-admin{grid-template-columns:repeat(5,1fr)}
+.tab{padding:8px 2px;border:none;background:transparent;color:var(--mu);font-weight:700;font-size:.71rem;border-radius:8px;cursor:pointer}.tab.on{background:#1e293b;color:#fff}
+body.admin-theme .tab.on{background:#9f1239;color:#fff}
+.tgl{background:var(--card);border:1.5px solid var(--bd);color:var(--tx);padding:9px;border-radius:11px;font-size:.78rem;font-weight:700;cursor:pointer}
+.tgl.t{background:rgba(245,158,11,.2);border-color:var(--am);color:#fcd34d}.tgl.e{background:#fff;border-color:#fff;color:#000}
+.ban{padding:10px 12px;border-radius:11px;font-size:.78rem;line-height:1.38;display:none}.ban.show{display:block}
+.ban.am{background:rgba(245,158,11,.15);border:1px solid var(--am);color:#fde68a}
+.ban.rd{background:rgba(239,68,68,.18);border:1px solid var(--rd);color:#fecaca}
+.ban.bl{background:rgba(59,130,246,.14);border:1px solid var(--bl);color:#bfdbfe}
+.act{width:100%;border:none;border-radius:15px;padding:14px 15px;text-align:left;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 6px 16px rgba(0,0,0,.28)}
+.act strong{font-size:.95rem;display:block}.act small{font-size:.73rem;opacity:.9;display:block;margin-top:2px}
+body.easy .act{padding:19px 16px;border:3px solid #fff}body.easy .act strong{font-size:1.18rem}
+.bg-g{background:linear-gradient(135deg,#059669,#10b981)}.bg-b{background:linear-gradient(135deg,#1d4ed8,#3b82f6)}
+.bg-d{background:#182032;border:1.5px solid #334155}.bg-p{background:linear-gradient(135deg,#6d28d9,#8b5cf6)}
+.bg-r{background:linear-gradient(135deg,#b91c1c,#ef4444)}
+.btn{border:none;border-radius:10px;padding:9px 12px;font-size:.8rem;font-weight:700;cursor:pointer;background:#1e293b;color:#fff}
+.btn.g{background:var(--ac);color:#042f2e}.btn.b{background:var(--bl)}.btn.a{background:var(--am);color:#1c1100}.btn.r{background:var(--rd)}.btn.ruby{background:#e11d48;color:#fff}
+.full{width:100%;padding:12px;font-size:.9rem}
+label{font-size:.7rem;font-weight:700;color:var(--mu);text-transform:uppercase;display:block;margin-bottom:4px}
+input,select,textarea{width:100%;padding:9px 11px;border-radius:9px;border:1px solid #334155;background:#0b1120;color:#fff;font-size:.88rem}
+textarea{min-height:62px;resize:vertical}
+.chip{background:var(--c2);border:1.5px solid #334155;color:var(--tx);padding:6px 10px;border-radius:999px;font-size:.75rem;font-weight:700;cursor:pointer}
+.chip.on{background:rgba(16,185,129,.2);border-color:var(--ac);color:#6ee7b7}
+.demo-intro{position:fixed;inset:0;background:#05070d;z-index:1100;display:none;flex-direction:column;justify-content:center;align-items:center;padding:28px;text-align:center}
+.demo-intro.show{display:flex}
+.demo-orb{width:76px;height:76px;border-radius:50%;background:rgba(52,211,153,.14);border:2px solid #34d399;display:grid;place-items:center;font-size:2rem;margin-bottom:22px;animation:demoPulse 1.8s infinite}
+@keyframes demoPulse{0%,100%{box-shadow:0 0 0 0 rgba(52,211,153,.45)}50%{box-shadow:0 0 0 18px rgba(52,211,153,0)}}
+.demo-slide{opacity:0;transform:translateY(14px);transition:opacity .65s ease,transform .65s ease;max-width:340px}
+.demo-slide.in{opacity:1;transform:translateY(0)}
+.demo-slide h2{font-size:1.75rem;color:#ffffff;letter-spacing:-.02em;margin-bottom:10px}
+.demo-slide p{font-size:1.05rem;color:#34d399;font-weight:700;line-height:1.4}
+.demo-skip{position:fixed;bottom:28px;right:20px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#ffffff;padding:8px 14px;border-radius:999px;font-size:.78rem;font-weight:700;cursor:pointer}
 
+.fc{position:fixed;inset:0;z-index:999;display:none;flex-direction:column;justify-content:space-between;align-items:center;padding:56px 20px 40px;text-align:center;overflow:hidden;background:#0b0e14}
+.fc.show{display:flex}
+.fc-bg{position:absolute;inset:-24px;background-size:cover;background-position:center;z-index:0;transition:filter .2s ease}
+.fc-bg.blur{filter:blur(22px) brightness(.72) saturate(1.15);transform:scale(1.06)}
+.fc-bg.full{filter:brightness(.78);transform:scale(1)}
+.fc-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,10,18,.48) 0%,rgba(7,10,18,.22) 48%,rgba(7,10,18,.72) 100%);z-index:1}
+.fc-top,.fc-bot{position:relative;z-index:2;width:100%;display:flex;flex-direction:column;align-items:center}
+.fc.ios{background:radial-gradient(circle at top,#283142,#0b0d13 72%)}
+.fc.sam{background:linear-gradient(165deg,#12394a 0%,#0f172a 55%,#090e17 100%)}
+.av{width:76px;height:76px;border-radius:50%;background:rgba(255,255,255,.16);backdrop-filter:blur(10px);display:grid;place-items:center;font-size:1.9rem;font-weight:700;margin-bottom:8px;color:var(--nt-action-fg)}
+.fc.ios .av.has-photo{display:none}
+.fc-name{font-size:2rem;font-weight:600;letter-spacing:-.02em;color:var(--nt-action-fg);text-shadow:0 2px 12px rgba(0,0,0,.35)}
+.fc-sub{font-size:.9rem;color:var(--nt-action-fg);opacity:.88;margin-top:4px}
+.fc-quick{display:flex;gap:38px;margin-bottom:24px}
+.fc-qbtn{background:transparent;border:none;color:var(--nt-action-fg);display:flex;flex-direction:column;align-items:center;gap:5px;font-size:.72rem;font-weight:600;cursor:pointer}
+.fc-qico{width:42px;height:42px;border-radius:50%;background:var(--nt-pill-bg);border:1px solid var(--nt-pill-border);backdrop-filter:blur(10px);display:grid;place-items:center;font-size:1rem}
+.slide-bar{position:relative;width:262px;height:66px;border-radius:999px;background:var(--nt-pill-bg);border:1px solid var(--nt-pill-border);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;user-select:none}
+.slide-bar.rtl .slide-knob{left:auto;right:4px}
+.slide-bar.rtl .slide-lbl{padding-left:0;padding-right:42px}
+.slide-lbl{font-size:.9rem;font-weight:600;padding-left:42px;pointer-events:none;background:linear-gradient(90deg,var(--nt-lbl-dim) 0%,var(--nt-lbl-shine) 50%,var(--nt-lbl-dim) 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:ntShimmer 2.4s infinite linear}
+@keyframes ntShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.slide-knob{position:absolute;left:4px;top:4px;width:58px;height:58px;border-radius:50%;background:#ffffff;display:grid;place-items:center;cursor:grab;box-shadow:0 3px 12px rgba(0,0,0,.35)}
+.sam-row{display:flex;gap:58px;align-items:center;justify-content:center;margin-bottom:14px}
+.cc{width:64px;height:64px;border-radius:50%;border:none;font-size:1.35rem;font-weight:700;color:#fff;cursor:pointer;display:grid;place-items:center;position:relative}
+.cc.dec{background:#ef4444}.cc.acc{background:#10b981;animation:ntOneUiPulse 1.8s infinite}
+@keyframes ntOneUiPulse{0%{box-shadow:0 0 0 0 rgba(16,185,129,.55)}70%{box-shadow:0 0 0 18px rgba(16,185,129,0)}100%{box-shadow:0 0 0 0 rgba(16,185,129,0)}}
+.sam-msg-pill{background:var(--nt-pill-bg);border:1px solid var(--nt-pill-border);color:var(--nt-action-fg);padding:7px 16px;border-radius:999px;font-size:.76rem;font-weight:600;cursor:pointer}
+.sheet-ov{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:1020;display:none;align-items:flex-end;justify-content:center;padding:12px}
+.sheet-ov.show{display:flex}
+.sheet{background:#161c2c;border:1px solid #334155;border-radius:18px;width:100%;max-width:420px;padding:12px;display:flex;flex-direction:column;gap:7px}
+.sheet button{background:#1e293b;border:none;color:#fff;padding:12px;border-radius:11px;font-size:.86rem;font-weight:600;text-align:left;cursor:pointer}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1e293b;color:#fff;border:1px solid #475569;padding:10px 14px;border-radius:11px;font-size:.82rem;font-weight:600;display:none;z-index:1150;max-width:92%;text-align:center}
+.toast.show{display:block}
+</style>
+</head>
+<body>
+<div class="app">
+<button type="button" id="helpCornerBtn" class="help-corner" onclick="toggleSupport()">? Help</button>
+<section id="scrGate" class="card gate hidden">
+  <div class="logo">🌙</div>
+  <h2>Official NightTap Tag Required</h2>
+  <p class="sub">Hold your NightTap Ring, Bracelet, or Keychain flat against the back of your unlocked phone to open your personal safety dashboard.</p>
+</section>
+
+<section id="scrSupport" class="card hidden" style="margin-top:34px">
+  <div class="between">
+    <div class="row"><div class="logo">🌙</div><div><h2>Help &amp; Support</h2><span class="sub">Guides, Lost Mode &amp; privacy info</span></div></div>
+    <button type="button" class="btn" onclick="toggleSupport()">Close</button>
+  </div>
+  <div class="box">
+    <label for="faqSearch">Search Support Topics</label>
+    <input id="faqSearch" type="search" autocomplete="off" placeholder="Search (e.g. tap, Lost Mode, PIN, UK GDPR)..." oninput="onFaqInput(this.value)">
+  </div>
+  <div id="faqList" style="display:flex;flex-direction:column;gap:8px"></div>
+</section>
+
+<div id="scrDemoIntro" class="demo-intro">
+  <div class="demo-orb">🌙</div>
+  <div id="demoSlide1" class="demo-slide">
+    <h2>Meet NightTap</h2>
+    <p>Personal safety built into everyday jewellery.</p>
+  </div>
+  <div id="demoSlide2" class="demo-slide hidden">
+    <h2>One Tap When It Counts</h2>
+    <p>With NightTap, Help is one tap away.</p>
+  </div>
+  <button type="button" class="demo-skip" onclick="enterDemoMode()">Skip / Enter Demo &rarr;</button>
+</div>
+
+<section id="scrLostFound" class="card hidden" style="margin-top:34px">
+  <div class="between">
+    <div class="row"><div class="logo">🌙</div><div><h2>Lost NightTap Wearable</h2><span id="lfItemLabel" class="sub">NightTap Item</span></div></div>
+    <span class="badge req">Lost Mode</span>
+  </div>
+  <div class="box">
+    <strong id="lfOwnerHeading">This wearable has been marked as lost</strong>
+    <p id="lfNoteText" class="sub"></p>
+    <p id="lfRewardText" class="sub" style="color:#6ee7b7;font-weight:700"></p>
+  </div>
+  <div>
+    <label for="lfMsg">Message to Owner (sent directly from this page)</label>
+    <textarea id="lfMsg" placeholder="e.g. Found this near Broad Street — happy to hand it over safely."></textarea>
+  </div>
+  <div>
+    <label for="lfContact">Your Reply Phone or Email (optional)</label>
+    <input id="lfContact" type="text" placeholder="e.g. 07700 900456 or finder@email.com">
+  </div>
+  <div class="box">
+    <div class="between"><span class="sub" id="lfPinStatus">Optional: attach a one-time pin of where you found it</span><button type="button" class="btn" onclick="grabFinderPin()">Attach Finder Pin</button></div>
+  </div>
+  <button type="button" class="btn g full" onclick="submitLostMessage()">Send Message to Owner</button>
+</section>
+<section id="scrActivate" class="card hidden" style="margin-top:34px">
+  <div class="between">
+    <div class="row"><div class="logo">🌙</div><div><h2>Activate Wearable</h2><span id="actTagId" class="sub">Tag verified</span></div></div>
+    <span id="actHwBadge" class="pill hw-pill">NightTap Ring</span>
+  </div>
+  <div class="box">
+    <div class="between"><h3>1. Location Access</h3><span class="badge req">Required</span></div>
+    <p class="sub">Needed to text your live GPS pin and pre-fill Uber or Bolt pickups. Keep NightTap open on nights out.</p>
+    <button type="button" class="btn g" onclick="requestLocPermission()">Enable Location</button>
+  </div>
+  <div class="box">
+    <div class="between"><h3>2. Preferred Transport App</h3><span class="badge ok">UK Apps</span></div>
+    <select id="actRide"><option value="uber">Uber (UK)</option><option value="bolt">Bolt (UK)</option><option value="taxi">Local Taxi (phone)</option></select>
+  </div>
+  <div class="box">
+    <div class="between"><h3>3. Secure Payments in Ride App</h3><span class="badge rec">Recommended</span></div>
+    <p class="sub">NightTap never stores card details. Add Apple Pay, Google Pay, or card inside Uber or Bolt now.</p>
+    <button type="button" class="btn b" onclick="openRidePayment()">Open Ride App</button>
+  </div>
+  <button type="button" class="btn g full" onclick="finishActivation()">Continue to Account Sign-In</button>
+</section>
+
+<section id="scrAuth" class="card hidden" style="margin-top:34px">
+  <div class="row"><div class="logo">🌙</div><div><h2>NightTap Account</h2><span class="sub">Links this wearable to your verified email &amp; device</span></div></div>
+  <div><label for="authEmail">Email Address (Required — 6-digit verification)</label>
+    <div class="row"><input id="authEmail" type="email" placeholder="you@example.co.uk"><button type="button" class="btn b" style="flex-shrink:0" onclick="sendVerifyCode()">Send Code</button></div>
+  </div>
+  <div id="verifyCodeRow" class="box hidden">
+    <label for="authCode">Enter 6-Digit Email Verification Code</label>
+    <input id="authCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456">
+    <span id="verifyHint" class="sub"></span>
+  </div>
+  <div><label for="authPhone">Mobile Phone Number (Required)</label><input id="authPhone" type="tel" inputmode="tel" placeholder="e.g. 07700 900123"></div>
+  <div class="g2">
+    <div><label for="authUser">Username (Required)</label><input id="authUser" type="text" placeholder="e.g. @sam_bham"></div>
+    <div><label for="authName">First Name</label><input id="authName" type="text" placeholder="e.g. Sam"></div>
+  </div>
+  <div class="g2">
+    <div><label for="authPass">Password / PIN (4+ chars)</label><input id="authPass" type="password" placeholder="••••"></div>
+    <div><label for="authBackupCode">Backup Override (optional)</label><input id="authBackupCode" type="password" placeholder="4+ chars"></div>
+  </div>
+  <button type="button" class="btn g full" onclick="completeSignIn()">Verify &amp; Link Wearable</button>
+</section>
+
+<div id="scrApp" class="hidden" style="display:flex;flex-direction:column;gap:10px;margin-top:30px">
+  <div class="hdr between">
+    <div class="row"><div class="logo">🌙</div><div><h1>NightTap</h1><span id="whoLabel" class="sub">Signed in</span></div></div>
+    <div class="row" style="gap:5px">
+      <span id="roleBadge" class="pill adm-pill hidden">ADMIN</span>
+      <span id="hwBadge" class="pill hw-pill">NightTap Ring</span>
+      <div id="gpsPill" class="pill gps err">GPS Off</div>
+    </div>
+  </div>
+  <div class="g2">
+    <button type="button" id="tTest" class="tgl" onclick="togglePref('test')">🧪 Test Mode: OFF</button>
+    <button type="button" id="tEasy" class="tgl" onclick="togglePref('easy')">👁️ Easy-Read: OFF</button>
+  </div>
+  <div id="banTest" class="ban am"><strong>Test Mode Active:</strong> Actions simulate safely without sending real texts or calls.</div>
+  <div id="banBat" class="ban rd"><strong>Low Battery (&lt;15%):</strong> Send your live GPS pin now before your phone powers off.</div>
+  <div id="banMed" class="ban bl">
+    <strong>Medical Sheet Recommended:</strong> Add allergies and conditions so responders can view or hear them fast.
+    <div class="row" style="margin-top:6px"><button type="button" class="btn b" onclick="switchTab('med')">Fill Out</button><button type="button" class="btn" onclick="snoozeMed()">Later</button></div>
+  </div>
+  <div id="mainTabs" class="tabs">
+    <button type="button" id="tabSafety" class="tab on" onclick="switchTab('safety')">🛡️ Safety</button>
+    <button type="button" id="tabPre" class="tab" onclick="switchTab('pre')">🌙 Plan</button>
+    <button type="button" id="tabMed" class="tab" onclick="switchTab('med')">🩺 Medical</button>
+    <button type="button" id="tabSetup" class="tab" onclick="switchTab('setup')">⚙️ Setup</button>
+    <button type="button" id="tabAdmin" class="tab hidden" onclick="switchTab('admin')">👑 Admin</button>
+  </div>
+
+  <div id="vSafety" style="display:flex;flex-direction:column;gap:9px">
+    <button type="button" class="act bg-g" onclick="sendGPS()"><div><strong>📍 Text My Live GPS Location</strong><small>Includes coordinates &amp; tonight's plan</small></div><span>&rarr;</span></button>
+    <button type="button" class="act bg-b" onclick="callPrimary()"><div><strong id="ttlPri">📞 Call Trusted Contact</strong><small id="subPri">Tap to dial immediately</small></div><span>&rarr;</span></button>
+    <button type="button" class="act bg-d" onclick="toggleDrawer()"><div><strong>👥 Trusted &amp; Backup Contacts (Up to 5)</strong><small>One-tap text GPS, call, or set pinpoint sharing</small></div><span>&#9662;</span></button>
+    <div id="drawer" class="card hidden"></div>
+    <button type="button" class="act bg-d" onclick="launchRide()"><div><strong id="ttlRide">🚕 Get Ride Home (Uber)</strong><small>Pre-fills current GPS &amp; return address</small></div><span>&rarr;</span></button>
+    <button type="button" class="act bg-p" onclick="scheduleFakeCall()"><div><strong>📱 Fake Incoming Call</strong><small id="subFake">Rings in 5s with adaptive call screen</small></div><span>&rarr;</span></button>
+    <button type="button" class="act bg-r" onclick="callEmergency()"><div><strong id="ttlEm">🚨 Call 999 Emergency</strong><small>UK Silent Solution: stay quiet &amp; press 55 if prompted</small></div><span>&rarr;</span></button>
+  </div>
+
+  <div id="vPre" class="card hidden">
+    <h3>🌙 Pre-Night-Out Plan Category</h3>
+    <p class="sub">Stamped with the exact time and included automatically in your live GPS texts.</p>
+    <div id="catChips" class="row wrap"></div>
+    <div><label for="catCustom">Custom Category</label><input id="catCustom" type="text" placeholder="e.g. Dinner in Jewellery Quarter"></div>
+    <p id="catStamp" class="sub">No category stamped yet tonight.</p>
+    <div><label for="preHome">Return Destination (for Uber / Bolt)</label><input id="preHome" type="text" placeholder="e.g. 10 High Street, Birmingham"></div>
+    <div><label for="preOutfit">What I'm Wearing (optional)</label><input id="preOutfit" type="text" placeholder="e.g. Black jacket, white trainers"></div>
+    <button type="button" class="btn g full" onclick="savePreNight()">Save &amp; Timestamp Plan</button>
+  </div>
+
+  <div id="vMed" class="card hidden">
+    <div class="between"><h3>🩺 Medical Sheet</h3><span class="badge rec">Highly Recommended</span></div>
+    <div><label for="medAllergy">Allergies</label><input id="medAllergy" type="text" placeholder="e.g. Penicillin, peanuts"></div>
+    <div><label for="medCond">Conditions</label><input id="medCond" type="text" placeholder="e.g. Asthma, diabetes"></div>
+    <div><label for="medMeds">Medications</label><input id="medMeds" type="text" placeholder="e.g. Salbutamol inhaler"></div>
+    <div><label for="medNotes">Blood Type / Extra Notes</label><textarea id="medNotes" placeholder="Optional details for responders"></textarea></div>
+    <button type="button" class="btn g full" onclick="saveMed()">Save Medical Sheet</button>
+    <button type="button" class="btn b full" onclick="readMedAloud()">🔊 Read Medical Sheet Aloud</button>
+  </div>
+
+  <div id="vSetup" class="card hidden">
+    <div class="g2">
+      <div><label for="sPriName">Primary Name</label><input id="sPriName" type="text" placeholder="Name"></div>
+      <div><label for="sPriPhone">Primary Phone</label><input id="sPriPhone" type="tel" placeholder="Phone"></div>
+    </div>
+    <div><label>Backup Contacts (Up to 5)</label><div id="bInputs" style="display:flex;flex-direction:column;gap:6px"></div></div>
+    <div class="g2">
+      <div><label for="sRide">Transport App</label><select id="sRide"><option value="uber">Uber</option><option value="bolt">Bolt</option><option value="taxi">Local Taxi</option></select></div>
+      <div><label for="sTaxi">Local Taxi Phone</label><input id="sTaxi" type="tel" placeholder="Optional"></div>
+    </div>
+
+    <div class="box">
+      <strong>📱 Fake Call Screen, Wallpaper &amp; Sound</strong>
+      <label for="sCaller">Caller Name</label>
+      <input id="sCaller" type="text" placeholder="Dad">
+      <div class="g2">
+        <div><label for="sStyle">Call Theme</label><select id="sStyle"><option value="ios">iPhone (Swipe bar)</option><option value="sam">Samsung One UI</option></select></div>
+        <div><label for="sDelay">Countdown</label><select id="sDelay"><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option></select></div>
+      </div>
+      <label for="sSwipeDir">Swipe Direction (Handedness)</label>
+      <select id="sSwipeDir">
+        <option value="ltr">Left to right (Left-handed / classic)</option>
+        <option value="rtl">Right to left (Right-handed thumb)</option>
+      </select>
+      <label for="sPhoto">Upload Wallpaper Photo (optional)</label>
+      <input id="sPhoto" type="file" accept="image/*" onchange="onPhotoPick(event)">
+      <div class="g2">
+        <button type="button" id="wpBlur" class="chip on" onclick="setWpMode('blur')">Blurred</button>
+        <button type="button" id="wpFull" class="chip" onclick="setWpMode('full')">Full Photo</button>
+      </div>
+      <div class="g2">
+        <button type="button" class="btn b" onclick="previewCallUI()">Preview Call Screen</button>
+        <button type="button" class="btn" onclick="clearPhoto()">Remove Photo</button>
+      </div>
+      <label for="sToneFile" style="margin-top:4px">Upload Custom Ringtone (MP3 / M4A / WAV)</label>
+      <input id="sToneFile" type="file" accept="audio/*" onchange="onTonePick(event)">
+      <div class="g2">
+        <button type="button" class="btn b" onclick="testRingtoneNow()">Test Sound</button>
+        <button type="button" class="btn" onclick="clearCustomTone()">Use Default</button>
+      </div>
+    </div>
+
+    <div class="box">
+      <strong>🆘 Lost Mode &amp; Sync Receipt</strong>
+      <span class="sub" id="setupTagInfo">Linked Wearable: None</span>
+      <div class="g2">
+        <button type="button" id="btnLostToggle" class="btn a" onclick="toggleLostMode()">Mark Wearable Lost</button>
+        <button type="button" class="btn" onclick="copySyncReceipt()">Copy Sync Receipt</button>
+      </div>
+      <label for="sLostNote">Finder Return Message</label>
+      <input id="sLostNote" type="text" placeholder="e.g. Lost near Birmingham city centre — please message to return">
+      <div class="g2">
+        <div><label for="sReward">Reward Note (optional)</label><input id="sReward" type="text" placeholder="e.g. £20 reward"></div>
+        <div><label for="sShowName">Show First Name?</label><select id="sShowName"><option value="yes">Yes</option><option value="no">Hide Name</option></select></div>
+      </div>
+    </div>
+
+    <div><label for="sEm">Emergency Number</label><select id="sEm"><option value="999">999 (UK)</option><option value="112">112 (EU)</option><option value="emergency">Emergency Services</option><option value="000">000 (AU)</option></select></div>
+    <button type="button" class="btn g full" onclick="saveSetup()">Save Settings</button>
+
+    <div class="box">
+      <strong>🔒 Deactivate / Unlink Wearable</strong>
+      <span class="sub" id="maskedPhoneHint">Saved verification on file</span>
+      <input id="deactSecret" type="password" placeholder="Enter saved phone, email, or backup code">
+      <div class="g2">
+        <button type="button" class="btn r" onclick="deactivateWearable()">Deactivate &amp; Lock</button>
+        <button type="button" class="btn" onclick="unlinkWearable()">Unlink Wearable</button>
+      </div>
+    </div>
+  </div>
+  <div id="vAdmin" class="card hidden">
+    <div class="between">
+      <h3>👑 NightTap Admin Control</h3>
+      <span class="badge adm-b">Reserved System</span>
+    </div>
+    <p class="sub">Manage wearable status, inspect activation logs, generate NFC URLs, and import cross-device sync receipts.</p>
+
+    <div class="box">
+      <strong>Manage Wearable by ID</strong>
+      <div class="g2">
+        <input id="admTagInput" type="text" placeholder="e.g. NT-8F49-24">
+        <select id="admHwSelect">
+          <option value="Ring">Ring</option>
+          <option value="Bracelet">Bracelet</option>
+          <option value="Keychain">Keychain</option>
+        </select>
+      </div>
+      <div class="g2">
+        <button type="button" class="btn g" onclick="adminSetStatus('active')">Enable / Active</button>
+        <button type="button" class="btn ruby" onclick="adminSetStatus('disabled')">Disable Tag</button>
+      </div>
+      <div class="g2">
+        <button type="button" class="btn a" onclick="adminSetStatus('lost')">Set Lost Mode</button>
+        <button type="button" class="btn" onclick="adminResetTag()">Reset Ownership</button>
+      </div>
+    </div>
+
+    <div class="box">
+      <strong>NFC Tag URL Generator</strong>
+      <div class="g2">
+        <button type="button" class="btn" onclick="genRandomTagId()">Generate ID</button>
+        <button type="button" class="btn b" onclick="copyGeneratedUrl()">Copy Full URL</button>
+      </div>
+      <span id="admGenPreview" class="sub" style="word-break:break-all"></span>
+    </div>
+
+    <div class="box">
+      <strong>Serverless Sync Receipt &amp; Registry Backup</strong>
+      <input id="admReceiptIn" type="text" placeholder="Paste #sync=... receipt from user device">
+      <div class="g2">
+        <button type="button" class="btn g" onclick="importSyncReceipt()">Import Receipt</button>
+        <button type="button" class="btn" onclick="exportRegistryJson()">Copy Registry JSON</button>
+      </div>
+    </div>
+
+    <h3>Wearable Registry &amp; Audit Logs</h3>
+    <div id="admRegistryList" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+</div>
+</div>
+
+<div id="fakeCall" class="fc ios">
+  <div id="fcBg" class="fc-bg blur"></div>
+  <div class="fc-shade"></div>
+  <div class="fc-top">
+    <div id="fcPrevTag" class="pill hidden" style="margin-bottom:10px">Preview Mode</div>
+    <div id="fcAv" class="av">D</div>
+    <div id="fcName" class="fc-name">Dad</div>
+    <div id="fcSub" class="fc-sub">mobile</div>
+  </div>
+  <div class="fc-bot">
+    <div id="fcIosQuick" class="fc-quick">
+      <button type="button" class="fc-qbtn" onclick="openCallSheet('remind')"><span class="fc-qico">⏰</span><span>Remind Me</span></button>
+      <button type="button" class="fc-qbtn" onclick="openCallSheet('msg')"><span class="fc-qico">💬</span><span>Message</span></button>
+    </div>
+    <div id="fcSwipeWrap" class="slide-bar">
+      <span id="fcSlideLbl" class="slide-lbl">slide to answer</span>
+      <div id="fcKnob" class="slide-knob">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="#34c759"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.07 21 3 13.93 3 5a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/></svg>
+      </div>
+    </div>
+    <div id="fcSamWrap" class="hidden" style="display:flex;flex-direction:column;align-items:center">
+      <div class="sam-row">
+        <button type="button" class="cc dec" onclick="endFakeCall()" aria-label="Decline">&#10005;</button>
+        <button type="button" class="cc acc" onclick="acceptFakeCall()" aria-label="Accept">&#9742;</button>
+      </div>
+      <button type="button" class="sam-msg-pill" onclick="openCallSheet('msg')">Send message</button>
+    </div>
+    <button type="button" id="fcActiveEnd" class="cc dec hidden" style="margin-top:14px" onclick="endFakeCall()" aria-label="End Call">&#10005;</button>
+  </div>
+</div>
+
+<div id="sheetOv" class="sheet-ov" onclick="closeCallSheet(event)">
+  <div id="sheetBox" class="sheet"></div>
+</div>
+<div id="toast" class="toast"></div>
+<script>
+const EMAIL_CONFIG = {
+  enabled: false,
+  relayUrl: '/.netlify/functions/send-email',
+  fromEmail: 'NightTap Support <onboarding@resend.dev>',
+  brandName: 'NightTap Support'
+};
+const STORE_KEY = 'nighttap.v4';
+const REG_KEY = 'nighttap.registry.v1';
+const DEMO_TRIGGER = 'NT-PRO/V2-2026/DEMO';
+const ADMIN_TRIGGER = 'NT-PRO/V2-2026/ADMINACCESS-DEV';
+const ADMIN_REVOKE_TRIGGER = 'NT-PRO/V2-2026/ADMINACCESS/DENIED.DEV';
+const DEMO_EXIT_TRIGGER = 'NT-PRO/V2-2026/DEMO/EXIT';
+const CATS = ['Drinking / Pubs', 'Partying with friends', 'First date', 'Gig / Concert', 'Solo walk', 'Custom'];
+const FAQS = [
+  { t: 'How do I unlock NightTap?', b: 'Hold your official NightTap Ring, Bracelet, or Keychain against the back of your unlocked phone, then tap the notification banner.' },
+  { t: 'What if my wearable is lost?', b: 'Turn on Lost Mode in Setup. Anyone who taps your wearable sees your return message and can email you directly from the page without seeing your address or phone number.' },
+  { t: 'Why is my deactivation number hidden?', b: 'For privacy, NightTap never prints your full phone number on deactivation screens. Enter your saved phone number, verified email, or backup code to deactivate.' },
+  { t: 'UK GDPR & Local Data', b: 'Your Medical Sheet, contacts, and wallpaper stay locally on your phone (localStorage & IndexedDB) and are never sold or shared.' }
+];
+
+const $ = id => document.getElementById(id);
+const clean = p => String(p || '').replace(/[^\d+]/g, '');
+const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+function loadJSON(k, fb) {
+  try { return JSON.parse(localStorage.getItem(k)) || fb; } catch (e) { return fb; }
+}
+function saveJSON(k, v) {
+  try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('Storage full — try a smaller wallpaper photo'); }
+}
+
+const DEFAULT_STATE = () => ({
+  activeTag: '', hardware: '', trusted: false, isDemo: false, isAdmin: false,
+  user: null, test: false, easy: false,
+  priName: '', priPhone: '',
+  backups: [0, 1, 2, 3, 4].map(() => ({ name: '', phone: '', share: 'off' })),
+  home: '', outfit: '', cat: '', catTime: '',
+  ride: 'uber', taxi: '', caller: 'Dad', style: 'ios', delay: 5, swipeDir: 'ltr', em: '999',
+  photo: '', wpMode: 'blur',
+  med: { allergy: '', cond: '', meds: '', notes: '' },
+  medSnooze: 0
+});
+
+let S = Object.assign(DEFAULT_STATE(), loadJSON(STORE_KEY, {}));
+S.med = Object.assign({ allergy: '', cond: '', meds: '', notes: '' }, S.med || {});
+if (!Array.isArray(S.backups) || S.backups.length !== 5) {
+  S.backups = [0, 1, 2, 3, 4].map(() => ({ name: '', phone: '', share: 'off' }));
+}
+let REG = loadJSON(REG_KEY, {});
+let pos = null, finderPos = null, pendingOtp = '', pendingOtpEmail = '';
+let tTimer, fcTimer, ringInt, callSecInt, audioCtx, customToneUrl = null, isPreviewCall = false;
+
+function saveState() { saveJSON(STORE_KEY, S); }
+function saveReg() { saveJSON(REG_KEY, REG); }
+
+function toast(m) {
+  const t = $('toast');
+  t.textContent = m;
+  t.classList.add('show');
+  clearTimeout(tTimer);
+  tTimer = setTimeout(() => t.classList.remove('show'), 3300);
+}
+
+async function sha256(val) {
+  const raw = 'nt:' + String(val || '').trim().toLowerCase();
+  if (window.crypto && crypto.subtle) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  let h = 0;
+  for (let i = 0; i < raw.length; i++) h = ((h << 5) - h + raw.charCodeAt(i)) | 0;
+  return 'fb_' + Math.abs(h);
+}
+
+function parseTag(raw) {
+  const txt = decodeURIComponent(String(raw || '')).trim();
+  const idx = txt.toUpperCase().indexOf('NT-PRO/V2-2026/');
+  if (idx === -1) return null;
+  const tail = txt.slice(idx + 15).split(/[?#&]/)[0].trim();
+  const m = tail.match(/^(NT-[A-Z0-9-]+)-(RING|BRACELET|KEYCHAIN)$/i);
+  if (!m) return null;
+  const itemCode = m[1].toUpperCase();
+  const dashes = (itemCode.match(/-/g) || []).length;
+  if (dashes < 2 || itemCode.length < 10) return null;
+  const suffix = m[2].charAt(0).toUpperCase() + m[2].slice(1).toLowerCase();
+  return {
+    tagId: itemCode + '-' + suffix,
+    itemCode,
+    hardware: 'NightTap ' + suffix,
+    suffix
+  };
+}
+
+function addRegLog(tagId, eventText) {
+  if (!REG[tagId]) return;
+  REG[tagId].logs = (REG[tagId].logs || []).slice(-19);
+  REG[tagId].logs.push(new Date().toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }) + ' — ' + eventText);
+  saveReg();
+}
+
+function encodeReceipt(payload) {
+  try { return btoa(unescape(encodeURIComponent(JSON.stringify(payload)))); } catch (e) { return ''; }
+}
+function decodeReceipt(str) {
+  try {
+    const cleanStr = String(str || '').replace(/^.*#sync=/, '').trim();
+    return JSON.parse(decodeURIComponent(escape(atob(cleanStr))));
+  } catch (e) { return null; }
+}
+function mergeReceiptObj(obj) {
+  if (!obj || !obj.tagId || !obj.entry) return false;
+  const existing = REG[obj.tagId];
+  const mergedLogs = Array.from(new Set([...(existing ? existing.logs || [] : []), ...(obj.entry.logs || [])])).slice(-20);
+  REG[obj.tagId] = Object.assign({}, existing || {}, obj.entry, { logs: mergedLogs });
+  saveReg();
+  return true;
+}
+function checkHashSync() {
+  if (location.hash && location.hash.indexOf('#sync=') === 0) {
+    const parsed = decodeReceipt(location.hash);
+    if (mergeReceiptObj(parsed)) toast('Synced wearable record: ' + parsed.tagId);
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+}
+async function sendRelayEmail(to, subject, html) {
+  if (!EMAIL_CONFIG.enabled) return { ok: true, simulated: true };
+  try {
+    const res = await fetch(EMAIL_CONFIG.relayUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: EMAIL_CONFIG.fromEmail, to, subject, html })
+    });
+    return { ok: res.ok, simulated: false };
+  } catch (e) {
+    return { ok: false, simulated: false };
+  }
+}
+
+function toggleSupport() {
+  const sup = $('scrSupport');
+  if (!sup.classList.contains('hidden')) {
+    sup.classList.add('hidden');
+    return route();
+  }
+  ['scrGate', 'scrLostFound', 'scrActivate', 'scrAuth', 'scrApp'].forEach(id => $(id).classList.add('hidden'));
+  sup.classList.remove('hidden');
+  $('faqSearch').value = '';
+  renderFaqList('');
+}
+
+function renderFaqList(q) {
+  const term = q.trim().toLowerCase();
+  const list = FAQS.filter(f => !term || f.t.toLowerCase().indexOf(term) > -1 || f.b.toLowerCase().indexOf(term) > -1);
+  $('faqList').innerHTML = list.length
+    ? list.map(f => '<div class="box"><strong>' + esc(f.t) + '</strong><span class="sub">' + esc(f.b) + '</span></div>').join('')
+    : '<div class="box"><span class="sub">No matching articles. Hold your NightTap wearable against your phone to unlock.</span></div>';
+}
+
+function onFaqInput(val) {
+  const up = val.trim().toUpperCase();
+  if (up === DEMO_TRIGGER) {
+    $('scrSupport').classList.add('hidden');
+    startDemoIntro();
+    return;
+  }
+  if (up === ADMIN_TRIGGER) {
+    $('scrSupport').classList.add('hidden');
+    activateAdminSession();
+    return;
+  }
+    if (up === ADMIN_REVOKE_TRIGGER || up === DEMO_EXIT_TRIGGER) {
+    $('scrSupport').classList.add('hidden');
+    S.isAdmin = false;
+    S.isDemo = false;
+    S.test = false;
+    S.trusted = false;
+    S.preAct = false;
+    S.activeTag = '';
+    S.hardware = '';
+    S.user = null;
+    saveState();
+    toast(up === DEMO_EXIT_TRIGGER ? 'Demo mode exited' : 'Admin access removed from this device');
+    route();
+    return;
+  }
+
+  }
+
+function startDemoIntro() {
+  const wrap = $('scrDemoIntro');
+  const s1 = $('demoSlide1'), s2 = $('demoSlide2');
+  wrap.classList.add('show');
+  s1.classList.remove('hidden', 'in');
+  s2.classList.add('hidden');
+  s2.classList.remove('in');
+  setTimeout(() => s1.classList.add('in'), 100);
+  setTimeout(() => s1.classList.remove('in'), 4800);
+  setTimeout(() => {
+    s1.classList.add('hidden');
+    s2.classList.remove('hidden');
+    setTimeout(() => s2.classList.add('in'), 80);
+  }, 5200);
+  setTimeout(() => {
+    if (wrap.classList.contains('show')) enterDemoMode();
+  }, 10500);
+}
+
+
+function enterDemoMode() {
+  $('scrDemoIntro').classList.remove('show');
+  S.isDemo = true;
+  S.isAdmin = false;
+  S.test = true;
+  S.trusted = true;
+  S.hardware = S.hardware || 'NightTap Ring';
+  S.activeTag = S.activeTag || 'NT-DEMO-01-Ring';
+  if (!S.user) {
+    S.user = { email: 'demo@nighttap.co.uk', username: 'DemoUser', firstName: 'Sam', maskedPhone: '•••• 0123' };
+  }
+  saveState();
+  route();
+}
+
+function activateAdminSession() {
+  S.isAdmin = true;
+  S.isDemo = false;
+  S.trusted = true;
+  S.hardware = S.hardware || 'NightTap Admin';
+  S.user = { email: 'admin@nighttap.co.uk', username: 'NightTap', firstName: 'Admin', maskedPhone: '•••• 0000' };
+  saveState();
+  toast('Signed in to reserved NightTap Admin');
+  route();
+  switchTab('admin');
+}
+
+function showLostFinder(tagInfo, rec) {
+  ['scrGate', 'scrSupport', 'scrActivate', 'scrAuth', 'scrApp'].forEach(id => $(id).classList.add('hidden'));
+  $('scrLostFound').classList.remove('hidden');
+  $('lfItemLabel').textContent = tagInfo.hardware + ' · ' + tagInfo.tagId;
+  $('lfOwnerHeading').textContent = (rec.showName !== 'no' && rec.ownerName)
+    ? rec.ownerName + "'s wearable is marked as lost"
+    : 'This wearable has been marked as lost';
+  $('lfNoteText').textContent = rec.lostNote || 'Please send a quick message below to help return this item safely.';
+  $('lfRewardText').textContent = rec.rewardNote ? 'Reward offered: ' + rec.rewardNote : '';
+  finderPos = null;
+  $('lfPinStatus').textContent = 'Optional: attach a one-time pin of where you found it';
+}
+
+function grabFinderPin() {
+  if (!navigator.geolocation) return toast('Location unavailable on this browser');
+  navigator.geolocation.getCurrentPosition(p => {
+    finderPos = { lat: p.coords.latitude.toFixed(6), lng: p.coords.longitude.toFixed(6) };
+    $('lfPinStatus').textContent = 'Finder pin attached: ' + finderPos.lat + ', ' + finderPos.lng;
+    toast('One-time finder location attached');
+  }, () => toast('Could not get finder location'), { enableHighAccuracy: true });
+}
+
+async function submitLostMessage() {
+  const msg = $('lfMsg').value.trim();
+  if (!msg) return toast('Write a short message for the owner first');
+  const reply = $('lfContact').value.trim();
+  const tagId = S.activeTag;
+  const rec = REG[tagId];
+  if (!rec) return toast('Wearable record not found');
+  const pinLine = finderPos ? 'Finder pin: https://google.com' + finderPos.lat + ',' + finderPos.lng : 'No finder GPS attached';
+  const html = '<p><strong>NightTap Lost Wearable Alert (' + esc(tagId) + ')</strong></p>' +
+    '<p>' + esc(msg) + '</p>' +
+    '<p>Reply contact: ' + esc(reply || 'Not provided') + '</p>' +
+    '<p>' + esc(pinLine) + '</p>';
+  if (rec.ownerEmail) {
+    await sendRelayEmail(rec.ownerEmail, 'NightTap Lost Item Found: ' + tagId, html);
+  }
+  addRegLog(tagId, 'lost_ping: ' + msg.slice(0, 60) + (reply ? ' (' + reply + ')' : ''));
+  $('lfMsg').value = '';
+  toast(EMAIL_CONFIG.enabled ? 'Message emailed directly to owner!' : 'Message logged for owner (enable EMAIL_CONFIG for live email)');
+}
+
+function route() {
+  checkHashSync();
+  const rawUrl = location.pathname + location.search + location.hash;
+  const parsed = parseTag(rawUrl);
+  if (parsed) {
+    S.activeTag = parsed.tagId;
+    S.hardware = parsed.hardware;
+    saveState();
+  }
+  ['scrGate', 'scrSupport', 'scrLostFound', 'scrActivate', 'scrAuth', 'scrApp'].forEach(id => $(id).classList.add('hidden'));
+  document.body.classList.toggle('admin-theme', !!S.isAdmin);
+
+  const tagId = S.activeTag;
+  const regEntry = tagId ? REG[tagId] : null;
+
+  if (!S.isDemo && !S.isAdmin) {
+    if (!tagId) return $('scrGate').classList.remove('hidden');
+    if (regEntry && regEntry.status === 'disabled') {
+      $('scrGate').classList.remove('hidden');
+      $('scrGate').querySelector('h2').textContent = 'Wearable Disabled';
+      $('scrGate').querySelector('p').textContent = 'This wearable (' + tagId + ') has been disabled. Tap ? Help for support.';
+      return;
+    }
+    if (regEntry && regEntry.status === 'lost') {
+      return showLostFinder({ tagId, hardware: S.hardware || regEntry.hardware || 'NightTap Wearable' }, regEntry);
+    }
+    if (!S.trusted || !S.user) {
+      if (!S.preAct) {
+        $('actTagId').textContent = tagId;
+        $('actHwBadge').textContent = S.hardware || 'NightTap Wearable';
+        return $('scrActivate').classList.remove('hidden');
+      }
+      return $('scrAuth').classList.remove('hidden');
+    }
+  }
+
+  $('scrApp').classList.remove('hidden');
+  renderApp();
+  startGps();
+  startBattery();
+}
+
+function requestLocPermission() {
+  if (!navigator.geolocation) return toast('Location unavailable on this browser');
+  navigator.geolocation.getCurrentPosition(p => { onPos(p); toast('Location enabled'); }, () => toast('Allow location in browser settings'), { enableHighAccuracy: true });
+}
+function openRidePayment() {
+  const r = $('actRide').value;
+  S.ride = r; saveState();
+  if (r === 'uber') window.open('https://uber.com', '_blank');
+  else if (r === 'bolt') window.open('https://bolt.eu', '_blank');
+  else toast('Local taxi selected — pay driver directly');
+}
+function finishActivation() {
+  S.ride = $('actRide').value;
+  S.preAct = true;
+  saveState();
+  route();
+}
+async function sendVerifyCode() {
+  const em = $('authEmail').value.trim().toLowerCase();
+  if (!em || em.indexOf('@') === -1) return toast('Enter a valid email address');
+  pendingOtp = String(Math.floor(100000 + Math.random() * 900000));
+  pendingOtpEmail = em;
+  $('verifyCodeRow').classList.remove('hidden');
+  const res = await sendRelayEmail(em, 'Your NightTap Verification Code: ' + pendingOtp, '<p>Your 6-digit NightTap verification code is <strong>' + pendingOtp + '</strong>.</p>');
+  if (res.simulated) {
+    $('verifyHint').textContent = 'Demo/Offline code (enable EMAIL_CONFIG for real email): ' + pendingOtp;
+    toast('Verification code: ' + pendingOtp);
+  } else if (res.ok) {
+    $('verifyHint').textContent = '6-digit code sent to ' + em;
+    toast('Verification code emailed');
+  } else {
+    $('verifyHint').textContent = 'Relay error — fallback code: ' + pendingOtp;
+    toast('Fallback code: ' + pendingOtp);
+  }
+}
+async function completeSignIn() {
+  const em = $('authEmail').value.trim().toLowerCase();
+  const code = $('authCode').value.trim();
+  const ph = clean($('authPhone').value);
+  const un = $('authUser').value.trim();
+  const fn = $('authName').value.trim();
+  const pw = $('authPass').value.trim();
+  const bk = $('authBackupCode').value.trim();
+  if (!em || em !== pendingOtpEmail || code !== pendingOtp) return toast('Verify your email with the 6-digit code first');
+  if (!ph || !un) return toast('Enter your mobile number and username');
+  if (un.toLowerCase() === 'nighttap') return toast('Username "NightTap" is reserved');
+  if (pw.length < 4) return toast('Password / PIN must be at least 4 characters');
+  if (bk && bk.length < 4) return toast('Backup override code must be 4+ characters');
+  const tagId = S.activeTag;
+  const existing = REG[tagId];
+  const emailHash = await sha256(em);
+  if (existing && existing.ownerEmailHash && existing.ownerEmailHash !== emailHash) {
+    return toast('This wearable is already linked to another account');
+  }
+  const phoneHash = await sha256(ph);
+  const passHash = await sha256(pw);
+  const backupHash = bk ? await sha256(bk) : '';
+  const maskedPhone = '•••• ' + ph.slice(-4);
+  S.user = { email: em, username: un, firstName: fn || un, maskedPhone, emailHash, phoneHash, passHash, backupHash };
+  S.trusted = true;
+  if (tagId) {
+    REG[tagId] = Object.assign({}, existing || {}, {
+      owner: un, ownerName: fn || un, ownerEmail: em, ownerEmailHash: emailHash,
+      status: 'active', hardware: S.hardware || 'NightTap Ring',
+      activatedAt: (existing && existing.activatedAt) || new Date().toISOString(),
+      logs: (existing && existing.logs) || []
+    });
+    addRegLog(tagId, 'Activated & linked to ' + un);
+  }
+  saveState();
+  route();
+}
+async function deactivateWearable() {
+  const u = S.user;
+  if (!u) return;
+  const raw = $('deactSecret').value.trim();
+  if (!raw) return toast('Enter your saved phone, email, or backup code');
+  const hPhone = await sha256(clean(raw));
+  const hEmail = await sha256(raw.toLowerCase());
+  const ok = (u.phoneHash && hPhone === u.phoneHash) || (u.emailHash && hEmail === u.emailHash) || (u.backupHash && hEmail === u.backupHash);
+  if (!ok && !S.isDemo && !S.isAdmin) return toast('Verification did not match');
+  $('deactSecret').value = '';
+  S.trusted = false;
+  S.isDemo = false;
+  S.isAdmin = false;
+  if (S.activeTag && REG[S.activeTag]) addRegLog(S.activeTag, 'Deactivated / locked on device');
+  saveState();
+  toast('NightTap locked on this device');
+  route();
+}
+async function unlinkWearable() {
+  const u = S.user;
+  if (!u) return;
+  const raw = $('deactSecret').value.trim();
+  if (!raw) return toast('Enter your saved phone, email, or backup code first');
+  const hPhone = await sha256(clean(raw));
+  const hEmail = await sha256(raw.toLowerCase());
+  const ok = (u.phoneHash && hPhone === u.phoneHash) || (u.emailHash && hEmail === u.emailHash) || (u.backupHash && hEmail === u.backupHash);
+  if (!ok && !S.isDemo && !S.isAdmin) return toast('Verification did not match');
+  if (S.activeTag && REG[S.activeTag]) {
+    delete REG[S.activeTag];
+    saveReg();
+  }
+  localStorage.removeItem(STORE_KEY);
+  location.href = location.pathname;
+}
+function onPos(p) {
+  pos = p.coords;
+  $('gpsPill').className = 'pill gps';
+  $('gpsPill').textContent = 'GPS ±' + Math.round(pos.accuracy) + 'm';
+}
+function startGps() {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.watchPosition(onPos, () => {
+    if (!pos) { $('gpsPill').className = 'pill gps warn'; $('gpsPill').textContent = 'GPS Weak'; }
+  }, { enableHighAccuracy: true, maximumAge: 15000 });
+}
+function startBattery() {
+  if (!navigator.getBattery) return;
+  navigator.getBattery().then(b => {
+    const u = () => $('banBat').classList.toggle('show', b.level < 0.15 && !b.charging);
+    u();
+    b.addEventListener('levelchange', u);
+  }).catch(() => {});
+}
+function renderApp() {
+  document.body.classList.toggle('easy', !!S.easy);
+  document.body.classList.toggle('admin-theme', !!S.isAdmin);
+  $('tTest').textContent = '🧪 Test Mode: ' + (S.test ? 'ON' : 'OFF');
+  $('tTest').className = 'tgl' + (S.test ? ' t' : '');
+  $('tEasy').textContent = '👁️ Easy-Read: ' + (S.easy ? 'ON' : 'OFF');
+  $('tEasy').className = 'tgl' + (S.easy ? ' e' : '');
+  $('banTest').classList.toggle('show', !!S.test);
+  const medEmpty = !S.med.allergy && !S.med.cond && !S.med.meds;
+  $('banMed').classList.toggle('show', medEmpty && Date.now() > (S.medSnooze || 0));
+  const u = S.user || { username: 'User', firstName: 'Sam', maskedPhone: '••••' };
+  $('whoLabel').textContent = (S.isDemo ? 'DEMO · ' : '') + u.username;
+  $('roleBadge').classList.toggle('hidden', !S.isAdmin);
+  $('hwBadge').textContent = S.hardware || 'NightTap Ring';
+  $('tabAdmin').classList.toggle('hidden', !S.isAdmin);
+  $('mainTabs').classList.toggle('has-admin', !!S.isAdmin);
+  $('ttlPri').textContent = S.priName ? '📞 Call ' + S.priName : '📞 Call Trusted Contact';
+  $('subPri').textContent = S.priPhone || 'Add primary contact in Setup';
+  const rn = { uber: 'Uber', bolt: 'Bolt', taxi: 'Local Taxi' }[S.ride] || 'Uber';
+  $('ttlRide').textContent = '🚕 Get Ride Home (' + rn + ')';
+  $('subFake').textContent = 'Rings in ' + (S.delay || 5) + 's with adaptive call screen';
+  $('ttlEm').textContent = '🚨 Call ' + (S.em || '999') + ' Emergency';
+  renderCatChips();
+  fillForms();
+  if (S.isAdmin) renderAdminPanel();
+}
+function togglePref(k) { S[k] = !S[k]; saveState(); renderApp(); }
+function snoozeMed() { S.medSnooze = Date.now() + 86400000; saveState(); renderApp(); }
+function switchTab(t) {
+  [['safety','tabSafety','vSafety'],['pre','tabPre','vPre'],['med','tabMed','vMed'],['setup','tabSetup','vSetup'],['admin','tabAdmin','vAdmin']].forEach(x => {
+    $(x[1]).classList.toggle('on', x[0] === t);
+    $(x[2]).classList.toggle('hidden', x[0] !== t);
+  });
+  if (t === 'admin') renderAdminPanel();
+}
+function gpsText() {
+  const who = (S.user && (S.user.firstName || S.user.username)) || 'NightTap user';
+  const cat = S.cat ? ' Plan set at ' + S.catTime + ': ' + S.cat + '.' : '';
+  const wear = S.outfit ? ' Wearing: ' + S.outfit + '.' : '';
+  if (pos) {
+    const coords = pos.latitude.toFixed(6) + ',' + pos.longitude.toFixed(6);
+    return 'NightTap alert from ' + who + ': https://google.com' + coords + cat + wear;
+  }
+  return 'NightTap alert from ' + who + ': GPS unavailable right now, please call me.' + cat + wear;
+}
+function sendGPS() {
+  const n = clean(S.priPhone);
+  if (!n) return toast('Add Primary Contact in Setup first');
+  if (S.test) return toast('TEST: ' + gpsText());
+  location.href = 'sms:' + n + (isIOS ? '&' : '?') + 'body=' + encodeURIComponent(gpsText());
+}
+function callPrimary() {
+  const n = clean(S.priPhone);
+  if (!n) return toast('Add Primary Contact in Setup first');
+  if (S.test) return toast('TEST: would call ' + n);
+  location.href = 'tel:' + n;
+}
+function toggleDrawer() {
+  const d = $('drawer');
+  d.classList.toggle('hidden');
+  if (!d.classList.contains('hidden')) renderDrawer();
+}
+function renderDrawer() {
+  const html = S.backups.map((b, i) => {
+    if (!clean(b.phone)) return '';
+    return '<div class="box"><div class="between"><strong>' + esc(b.name || 'Backup ' + (i + 1)) + '</strong><span class="sub">' + esc(b.phone) + '</span></div>' +
+      '<div class="row wrap"><button type="button" class="btn g" onclick="smsBackup(' + i + ')">Text GPS</button>' +
+      '<button type="button" class="btn b" onclick="dialBackup(' + i + ')">Call</button>' +
+      '<select style="width:auto;padding:6px" onchange="setShare(' + i + ',this.value)">' +
+      '<option value="off"' + (b.share === 'off' ? ' selected' : '') + '>Share: Off</option>' +
+      '<option value="always"' + (b.share === 'always' ? ' selected' : '') + '>Always</option>' +
+      '<option value="10m"' + (b.share === '10m' ? ' selected' : '') + '>Every 10 min</option>' +
+      '<option value="temp"' + (b.share === 'temp' ? ' selected' : '') + '>Temporary</option>' +
+      '</select></div></div>';
+  }).join('');
+  $('drawer').innerHTML = html || '<p class="sub">No backup contacts yet — add up to 5 in Setup.</p>';
+}
+function setShare(i, v) { S.backups[i].share = v; saveState(); toast('Sharing set to ' + v); }
+function smsBackup(i) {
+  const b = S.backups[i];
+  if (S.test) return toast('TEST: text ' + (b.name || b.phone));
+  location.href = 'sms:' + clean(b.phone) + (isIOS ? '&' : '?') + 'body=' + encodeURIComponent(gpsText());
+}
+function dialBackup(i) {
+  const b = S.backups[i];
+  if (S.test) return toast('TEST: call ' + (b.name || b.phone));
+  location.href = 'tel:' + clean(b.phone);
+}
+function launchRide() {
+  if (S.ride === 'taxi') {
+    const t = clean(S.taxi);
+    if (!t) return toast('Add local taxi number in Setup');
+    return S.test ? toast('TEST: call taxi ' + t) : (location.href = 'tel:' + t);
+  }
+  if (S.test) return toast('TEST: open ' + S.ride + ' to ' + (S.home || 'saved return address'));
+  if (S.ride === 'uber') {
+    let url = 'https://uber.com';
+    if (S.home) url += '&dropoff[formatted_address]=' + encodeURIComponent(S.home);
+    location.href = url;
+  } else {
+    location.href = 'https://bolt.eu';
+  }
+}
+function callEmergency() {
+  const e = S.em || '999';
+  if (S.test) return toast('TEST: would dial ' + e);
+  if (confirm('Call ' + e + ' emergency services now?')) location.href = 'tel:' + e;
+}
+function renderCatChips() {
+  $('catChips').innerHTML = CATS.map(c => '<button type="button" class="chip' + (S.cat === c ? ' on' : '') + '" onclick="pickCat(\'' + c.replace(/'/g, "\\'") + '\')">' + esc(c) + '</button>').join('');
+  $('catStamp').textContent = S.cat ? 'Stamped at ' + S.catTime + ': ' + S.cat : 'No category stamped yet tonight.';
+}
+function pickCat(c) {
+  S.cat = c;
+  S.catTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  saveState(); renderCatChips();
+}
+function savePreNight() {
+  const cust = $('catCustom').value.trim();
+  if (cust) { S.cat = cust; S.catTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+  S.home = $('preHome').value.trim();
+  S.outfit = $('preOutfit').value.trim();
+  saveState(); renderCatChips(); toast('Pre-Night-Out plan saved');
+}
+function saveMed() {
+  S.med = { allergy: $('medAllergy').value.trim(), cond: $('medCond').value.trim(), meds: $('medMeds').value.trim(), notes: $('medNotes').value.trim() };
+  saveState(); renderApp(); toast('Medical sheet saved');
+}
+function readMedAloud() {
+  const p = [];
+  if (S.med.allergy) p.push('Allergies: ' + S.med.allergy);
+  if (S.med.cond) p.push('Conditions: ' + S.med.cond);
+  if (S.med.meds) p.push('Medications: ' + S.med.meds);
+  if (S.med.notes) p.push('Notes: ' + S.med.notes);
+  if (!window.speechSynthesis) return toast('Speech unavailable');
+  speechSynthesis.cancel();
+  speechSynthesis.speak(new SpeechSynthesisUtterance(p.length ? p.join('. ') : 'No medical details saved yet.'));
+}
+function toggleLostMode() {
+  const tagId = S.activeTag;
+  if (!tagId || !REG[tagId]) return toast('No linked wearable on this session');
+  const next = REG[tagId].status === 'lost' ? 'active' : 'lost';
+  REG[tagId].status = next;
+  REG[tagId].lostNote = $('sLostNote').value.trim();
+  REG[tagId].rewardNote = $('sReward').value.trim();
+  REG[tagId].showName = $('sShowName').value;
+  addRegLog(tagId, next === 'lost' ? 'Marked LOST by owner' : 'Marked FOUND / active by owner');
+  fillForms();
+  toast(next === 'lost' ? 'Lost Mode enabled' : 'Wearable restored to Active');
+}
+function copySyncReceipt() {
+  const tagId = S.activeTag;
+  if (!tagId || !REG[tagId]) return toast('No linked wearable to export');
+  const code = '#sync=' + encodeReceipt({ tagId, entry: REG[tagId] });
+  if (navigator.clipboard) navigator.clipboard.writeText(code).then(() => toast('Sync receipt copied — paste in Admin panel'));
+  else prompt('Copy this sync receipt:', code);
+}
+function onPhotoPick(e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 720, scale = Math.min(1, maxW / img.width);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      S.photo = canvas.toDataURL('image/jpeg', 0.72);
+      saveState();
+      toast('Wallpaper saved — tap Preview Call Screen to inspect');
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function setWpMode(mode) {
+  S.wpMode = mode;
+  saveState();
+  $('wpBlur').classList.toggle('on', mode === 'blur');
+  $('wpFull').classList.toggle('on', mode === 'full');
+}
+function clearPhoto() {
+  S.photo = '';
+  $('sPhoto').value = '';
+  saveState();
+  toast('Wallpaper removed');
+}
+function adaptWallpaperContrast(dataUrl) {
+  const root = document.documentElement.style;
+  if (!dataUrl) {
+    root.setProperty('--nt-pill-bg', 'rgba(255,255,255,.18)');
+    root.setProperty('--nt-pill-border', 'rgba(255,255,255,.28)');
+    root.setProperty('--nt-action-fg', '#ffffff');
+    root.setProperty('--nt-lbl-dim', 'rgba(255,255,255,.45)');
+    root.setProperty('--nt-lbl-shine', '#ffffff');
+    return;
+  }
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = 16; c.height = 16;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0, 16, 16);
+    const data = ctx.getImageData(0, 8, 16, 8).data;
+    let sum = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+    }
+    const light = (sum / (data.length / 4)) > 155;
+    root.setProperty('--nt-pill-bg', light ? 'rgba(15,23,42,.42)' : 'rgba(255,255,255,.18)');
+    root.setProperty('--nt-pill-border', light ? 'rgba(15,23,42,.55)' : 'rgba(255,255,255,.28)');
+    root.setProperty('--nt-action-fg', light ? '#0f172a' : '#ffffff');
+    root.setProperty('--nt-lbl-dim', light ? 'rgba(15,23,42,.45)' : 'rgba(255,255,255,.45)');
+    root.setProperty('--nt-lbl-shine', light ? '#0f172a' : '#ffffff');
+  };
+  img.src = dataUrl;
+}
+function openToneDB(cb) {
+  try {
+    const req = indexedDB.open('nighttap_audio_db', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('tones');
+    req.onsuccess = () => cb(req.result);
+  } catch (e) {}
+}
+function onTonePick(e) {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  openToneDB(db => {
+    const tx = db.transaction('tones', 'readwrite');
+    tx.objectStore('tones').put({ blob: f, name: f.name }, 'custom');
+    tx.oncomplete = () => toast('Custom ringtone saved: ' + f.name);
+  });
+}
+function clearCustomTone() {
+  openToneDB(db => {
+    db.transaction('tones', 'readwrite').objectStore('tones').delete('custom');
+    $('sToneFile').value = '';
+    toast('Switched back to built-in ringtone');
+  });
+}
+function playSynthRingtone(style) {
+  if (navigator.vibrate) navigator.vibrate([480, 220, 480, 220, 480]);
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const master = audioCtx.createGain();
+    master.gain.setValueAtTime(0.22, now);
+    const delay = audioCtx.createDelay(); delay.delayTime.value = 0.16;
+    const fb = audioCtx.createGain(); fb.gain.value = 0.24;
+    master.connect(audioCtx.destination); master.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(audioCtx.destination);
+    const seq = style === 'ios'
+      ? [[523.25, 659.25], [659.25, 783.99], [783.99, 1046.5], [659.25, 987.77], [587.33, 880], [659.25, 783.99]]
+      : [[392.0, 493.88], [493.88, 587.33], [587.33, 739.99], [783.99, 987.77], [587.33, 739.99]];
+    seq.forEach((chord, idx) => {
+      const t = now + idx * 0.24;
+      chord.forEach((freq, v) => {
+        const osc = audioCtx.createOscillator(), env = audioCtx.createGain();
+        osc.type = v === 0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.linearRampToValueAtTime(v === 0 ? 0.45 : 0.26, t + 0.025);
+        env.gain.exponentialRampToValueAtTime(0.0008, t + 0.42);
+        osc.connect(env); env.connect(master); osc.start(t); osc.stop(t + 0.44);
+      });
+    });
+  } catch (e) {}
+}
+function startRingtone(style) {
+  openToneDB(db => {
+    const req = db.transaction('tones', 'readonly').objectStore('tones').get('custom');
+    req.onsuccess = () => {
+      const rec = req.result;
+      if (rec && rec.blob) {
+        if (navigator.vibrate) navigator.vibrate([480, 220, 480]);
+        if (customToneUrl) URL.revokeObjectURL(customToneUrl);
+        customToneUrl = URL.createObjectURL(rec.blob);
+        window._ntAudio = new Audio(customToneUrl);
+        window._ntAudio.loop = true;
+        window._ntAudio.play().catch(() => playSynthRingtone(style));
+      } else {
+        playSynthRingtone(style);
+        ringInt = setInterval(() => playSynthRingtone(style), 2200);
+      }
+    };
+    req.onerror = () => {
+      playSynthRingtone(style);
+      ringInt = setInterval(() => playSynthRingtone(style), 2200);
+    };
+  });
+}
+function stopRingtone() {
+  clearInterval(ringInt);
+  if (navigator.vibrate) navigator.vibrate(0);
+  if (window._ntAudio) { window._ntAudio.pause(); window._ntAudio = null; }
+}
+function testRingtoneNow() {
+  stopRingtone();
+  startRingtone($('sStyle').value || S.style || 'ios');
+  setTimeout(stopRingtone, 2600);
+}
+function mountCallScreen(isPrev) {
+  const style = $('sStyle') && !$('vSetup').classList.contains('hidden') ? $('sStyle').value : (S.style || 'ios');
+  const caller = ($('sCaller') && !$('vSetup').classList.contains('hidden') ? $('sCaller').value.trim() : '') || S.caller || 'Dad';
+  const dir = $('sSwipeDir') && !$('vSetup').classList.contains('hidden') ? $('sSwipeDir').value : (S.swipeDir || 'ltr');
+  const el = $('fakeCall'), bg = $('fcBg'), av = $('fcAv');
+  el.className = 'fc show ' + style;
+  $('fcPrevTag').classList.toggle('hidden', !isPrev);
+  adaptWallpaperContrast(S.photo);
+  if (S.photo) {
+    bg.style.backgroundImage = 'url(' + S.photo + ')';
+    bg.className = 'fc-bg ' + (S.wpMode === 'full' ? 'full' : 'blur');
+    av.classList.add('has-photo');
+  } else {
+    bg.style.backgroundImage = 'none';
+    av.classList.remove('has-photo');
+  }
+  av.textContent = caller.charAt(0).toUpperCase();
+  $('fcName').textContent = caller;
+  $('fcSub').textContent = style === 'ios' ? 'mobile' : 'Incoming voice call';
+  $('fcActiveEnd').classList.add('hidden');
+  if (style === 'ios') {
+    $('fcIosQuick').classList.remove('hidden');
+    $('fcSwipeWrap').classList.remove('hidden');
+    $('fcSwipeWrap').classList.toggle('rtl', dir === 'rtl');
+    $('fcSlideLbl').style.opacity = '1';
+    $('fcKnob').style.transform = 'translateX(0)';
+    $('fcSamWrap').classList.add('hidden');
+    if (isPrev) $('fcActiveEnd').classList.remove('hidden');
+  } else {
+    $('fcIosQuick').classList.add('hidden');
+    $('fcSwipeWrap').classList.add('hidden');
+    $('fcSamWrap').classList.remove('hidden');
+    $('fcSamWrap').style.display = 'flex';
+  }
+}
+function previewCallUI() { isPreviewCall = true; mountCallScreen(true); }
+function scheduleFakeCall() {
+  isPreviewCall = false;
+  try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch (e) {}
+  const delaySec = parseInt(S.delay || 5, 10);
+  clearTimeout(fcTimer);
+  toast('Fake call from ' + (S.caller || 'Dad') + ' in ' + delaySec + 's');
+  fcTimer = setTimeout(() => {
+    mountCallScreen(false);
+    startRingtone(S.style || 'ios');
+  }, delaySec * 1000);
+}
+function acceptFakeCall() {
+  stopRingtone();
+  if (isPreviewCall) return endFakeCall();
+  $('fcIosQuick').classList.add('hidden');
+  $('fcSwipeWrap').classList.add('hidden');
+  $('fcSamWrap').classList.add('hidden');
+  $('fcActiveEnd').classList.remove('hidden');
+  let sec = 0;
+  $('fcSub').textContent = '00:00';
+  callSecInt = setInterval(() => {
+    sec++;
+    $('fcSub').textContent = String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+  }, 1000);
+}
+function endFakeCall() {
+  stopRingtone();
+  clearInterval(callSecInt);
+  $('sheetOv').classList.remove('show');
+  $('fakeCall').classList.remove('show');
+}
+function openCallSheet(kind) {
+  const box = $('sheetBox');
+  const opts = kind === 'remind'
+    ? ['In 15 minutes', 'In 1 hour', 'When I leave here']
+    : ['Can I call you right back?', "I'm on my way now.", 'Text me — loud in here.'];
+  box.innerHTML = opts.map(o => '<button type="button" onclick="pickSheetReply(\'' + esc(o).replace(/'/g, "\\'") + '\')">' + esc(o) + '</button>').join('') +
+    '<button type="button" style="text-align:center;color:#94a3b8" onclick="$(\'sheetOv\').classList.remove(\'show\')">Cancel</button>';
+  $('sheetOv').classList.add('show');
+}
+function closeCallSheet(e) { if (e.target === $('sheetOv')) $('sheetOv').classList.remove('show'); }
+function pickSheetReply(txt) {
+  $('sheetOv').classList.remove('show');
+  toast('Selected: ' + txt);
+  endFakeCall();
+}
+(function initSwipeTrack() {
+  const bar = $('fcSwipeWrap'), knob = $('fcKnob'), lbl = $('fcSlideLbl');
+  let startX = null;
+  const maxTrack = 196;
+  const threshold = Math.round(maxTrack * 0.72);
+  knob.addEventListener('pointerdown', e => { startX = e.clientX; knob.setPointerCapture(e.pointerId); });
+  knob.addEventListener('pointermove', e => {
+    if (startX === null) return;
+    const rtl = bar.classList.contains('rtl');
+    const raw = rtl ? (startX - e.clientX) : (e.clientX - startX);
+    const dist = Math.max(0, Math.min(maxTrack, raw));
+    knob.style.transform = 'translateX(' + (rtl ? -dist : dist) + 'px)';
+    lbl.style.opacity = String(Math.max(0, 1 - dist / (maxTrack * 0.55)));
+    if (dist >= threshold) { startX = null; acceptFakeCall(); }
+  });
+  knob.addEventListener('pointerup', () => {
+    if (startX !== null) { startX = null; knob.style.transform = 'translateX(0)'; lbl.style.opacity = '1'; }
+  });
+})();
+function fillForms() {
+  $('sPriName').value = S.priName;
+  $('sPriPhone').value = S.priPhone;
+  $('sRide').value = S.ride;
+  $('sTaxi').value = S.taxi;
+  $('sCaller').value = S.caller;
+  $('sStyle').value = S.style || 'ios';
+  $('sDelay').value = String(S.delay || 5);
+  $('sSwipeDir').value = S.swipeDir || 'ltr';
+  $('sEm').value = S.em || '999';
+  $('wpBlur').classList.toggle('on', S.wpMode !== 'full');
+  $('wpFull').classList.toggle('on', S.wpMode === 'full');
+  $('preHome').value = S.home;
+  $('preOutfit').value = S.outfit;
+  $('catCustom').value = '';
+  $('medAllergy').value = S.med.allergy;
+  $('medCond').value = S.med.cond;
+  $('medMeds').value = S.med.meds;
+  $('medNotes').value = S.med.notes;
+  const rec = S.activeTag ? REG[S.activeTag] : null;
+  $('setupTagInfo').textContent = S.activeTag ? ('Linked: ' + S.activeTag + ' (' + (rec ? rec.status.toUpperCase() : 'UNLINKED') + ')') : 'No hardware tag linked in this session';
+  $('btnLostToggle').textContent = (rec && rec.status === 'lost') ? 'Mark Wearable Found' : 'Mark Wearable Lost';
+  $('sLostNote').value = (rec && rec.lostNote) || '';
+  $('sReward').value = (rec && rec.rewardNote) || '';
+  $('sShowName').value = (rec && rec.showName) || 'yes';
+  $('maskedPhoneHint').textContent = 'On file: ' + ((S.user && S.user.maskedPhone) || '••••') + ' (enter phone, email, or backup code)';
+  $('bInputs').innerHTML = S.backups.map((b, i) =>
+    '<div class="g2"><input id="bn' + i + '" placeholder="Backup ' + (i + 1) + ' name" value="' + esc(b.name) + '">' +
+    '<input id="bp' + i + '" type="tel" placeholder="Phone" value="' + esc(b.phone) + '"></div>'
+  ).join('');
+}
+function saveSetup() {
+  S.priName = $('sPriName').value.trim();
+  S.priPhone = $('sPriPhone').value.trim();
+  S.ride = $('sRide').value;
+  S.taxi = $('sTaxi').value.trim();
+  S.caller = $('sCaller').value.trim() || 'Dad';
+  S.style = $('sStyle').value;
+  S.delay = parseInt($('sDelay').value, 10) || 5;
+  S.swipeDir = $('sSwipeDir').value;
+  S.em = $('sEm').value;
+  S.backups = S.backups.map((b, i) => ({
+    name: $('bn' + i).value.trim(),
+    phone: $('bp' + i).value.trim(),
+    share: (b && b.share) || 'off'
+  }));
+  if (S.activeTag && REG[S.activeTag]) {
+    REG[S.activeTag].lostNote = $('sLostNote').value.trim();
+    REG[S.activeTag].rewardNote = $('sReward').value.trim();
+    REG[S.activeTag].showName = $('sShowName').value;
+    saveReg();
+  }
+  saveState();
+  renderApp();
+  switchTab('safety');
+  toast('Settings saved');
+}
+function resolveAdminTagId() {
+  const raw = $('admTagInput').value.trim();
+  if (!raw) return '';
+  const parsed = parseTag(raw);
+  if (parsed) return parsed.tagId;
+  const code = raw.toUpperCase();
+  const suffix = $('admHwSelect').value;
+  return code + '-' + suffix;
+}
+function adminSetStatus(status) {
+  const tagId = resolveAdminTagId();
+  if (!tagId) return toast('Enter a wearable ID (e.g. NT-8F49-24)');
+  const hw = 'NightTap ' + (tagId.split('-').pop() || $('admHwSelect').value);
+  REG[tagId] = Object.assign({ owner: 'Unclaimed', ownerName: '', ownerEmail: '', hardware: hw, logs: [] }, REG[tagId] || {}, { status, hardware: hw });
+  addRegLog(tagId, 'Admin set status -> ' + status.toUpperCase());
+  renderAdminPanel();
+  toast(tagId + ' set to ' + status.toUpperCase());
+}
+function adminResetTag() {
+  const tagId = resolveAdminTagId();
+  if (!tagId || !REG[tagId]) return toast('Wearable ID not found in registry');
+  delete REG[tagId];
+  saveReg();
+  renderAdminPanel();
+  toast('Reset ownership for ' + tagId);
+}
+function genRandomTagId() {
+  const hex = Math.random().toString(16).slice(2, 6).toUpperCase();
+  const num = String(Math.floor(10 + Math.random() * 89));
+  const id = 'NT-' + hex + '-' + num;
+  $('admTagInput').value = id;
+  const full = location.origin + '/NT-PRO/V2-2026/' + id + '-' + $('admHwSelect').value;
+  $('admGenPreview').textContent = full;
+}
+function copyGeneratedUrl() {
+  const txt = $('admGenPreview').textContent.trim();
+  if (!txt) return genRandomTagId();
+  if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast('NFC tag URL copied'));
+}
+function importSyncReceipt() {
+  const parsed = decodeReceipt($('admReceiptIn').value);
+  if (!mergeReceiptObj(parsed)) return toast('Invalid sync receipt');
+  $('admReceiptIn').value = '';
+  renderAdminPanel();
+  toast('Imported ' + parsed.tagId);
+}
+function exportRegistryJson() {
+  const json = JSON.stringify(REG, null, 2);
+  if (navigator.clipboard) navigator.clipboard.writeText(json).then(() => toast('Registry JSON copied'));
+}
+function renderAdminPanel() {
+  const keys = Object.keys(REG);
+  $('admRegistryList').innerHTML = keys.length ? keys.map(k => {
+    const r = REG[k];
+    const badgeCls = r.status === 'active' ? 'ok' : (r.status === 'lost' ? 'rec' : 'adm-b');
+    const logs = (r.logs || []).slice(-4).map(l => '<span class="sub">• ' + esc(l) + '</span>').join('');
+    return '<div class="box"><div class="between"><strong>' + esc(k) + '</strong><span class="badge ' + badgeCls + '">' + esc(r.status) + '</span></div>' +
+      '<span class="sub">Owner: ' + esc(r.owner || 'Unclaimed') + ' · ' + esc(r.hardware || '') + '</span>' + logs + '</div>';
+  }).join('') : '<div class="box"><span class="sub">No wearables in registry yet. Activate a tag or import a sync receipt above.</span></div>';
+}
+route();
+</script>
+</body>
+</html>
