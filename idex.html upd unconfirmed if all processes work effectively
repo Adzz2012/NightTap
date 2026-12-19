@@ -3586,7 +3586,6 @@ route();
 })();
 </script>
 <script>
-<script>
 // === BATCH 9D (CONTINUOUS TOGGLE + OVERDUE AUTO-TRIGGER): Ear-Piercing Siren & Strobe ===
 (function () {
   const oldStrobe = document.getElementById('ntStrobe');
