@@ -3586,20 +3586,62 @@ route();
 })();
 </script>
 <script>
-// === BATCH 9D (CRASH-FREE): Ear-Piercing Siren + Strobe Flash ===
+<script>
+// === BATCH 9D (CONTINUOUS TOGGLE + OVERDUE AUTO-TRIGGER): Ear-Piercing Siren & Strobe ===
 (function () {
+  const oldStrobe = document.getElementById('ntStrobe');
+  if (oldStrobe) oldStrobe.remove();
+
   const st = document.createElement('style');
-  st.textContent = '@keyframes ntStrobe{0%,100%{background:rgba(239,68,68,.88)}50%{background:rgba(255,255,255,.9)}}#ntStrobe{position:fixed;inset:0;z-index:1280;pointer-events:none;display:none;animation:ntStrobe .24s infinite}#ntStrobe.on{display:block}';
+  st.textContent =
+    '@keyframes ntStrobe{0%,100%{background:rgba(239,68,68,.88)}50%{background:rgba(255,255,255,.9)}}' +
+    '#ntStrobe{position:fixed;inset:0;z-index:1280;pointer-events:none;display:none;animation:ntStrobe .24s infinite}' +
+    '#ntStrobe.on{display:block}' +
+    '#ntStopAlarmBanner{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:1295;display:none;background:#090d16;color:#fff;border:2px solid #ef4444;border-radius:999px;padding:10px 18px;font-size:.86rem;font-weight:900;box-shadow:0 8px 25px rgba(0,0,0,.85);cursor:pointer}' +
+    '#ntStopAlarmBanner.on{display:block}';
   document.head.appendChild(st);
 
   const strobe = document.createElement('div');
   strobe.id = 'ntStrobe';
   document.body.appendChild(strobe);
 
-  let ctx = null, osc1 = null, osc2 = null, sweep = null;
+  const stopPill = document.createElement('button');
+  stopPill.type = 'button';
+  stopPill.id = 'ntStopAlarmBanner';
+  stopPill.textContent = '🔇 TAP TO STOP SIREN & FLASH';
+  stopPill.onclick = () => window.NT_stopSiren();
+  document.body.appendChild(stopPill);
+
+  let ctx = null, osc1 = null, osc2 = null, sweep = null, vibeLoop = null;
+  let sirenActive = false;
+
+  function syncButtons() {
+    const safetyBtn = document.getElementById('ntSafetySirenBtn');
+    if (safetyBtn) {
+      safetyBtn.innerHTML = sirenActive
+        ? '<div><strong>🔇 Turn Off Piercing Alarm</strong><small>Siren &amp; screen flash active — tap to stop</small></div><span>■</span>'
+        : '<div><strong>🚨 Piercing Alarm &amp; Strobe</strong><small>Continuous loud siren &amp; flash until turned off</small></div><span>&rarr;</span>';
+    }
+    const setupBtn = document.getElementById('ntTestSirenBtn');
+    if (setupBtn) {
+      setupBtn.textContent = sirenActive
+        ? '🔇 Stop Piercing Siren & Flash'
+        : '🚨 Start Continuous Siren & Flash';
+    }
+  }
 
   window.NT_startSiren = function () {
+    sirenActive = true;
     strobe.classList.add('on');
+    stopPill.classList.add('on');
+    syncButtons();
+
+    if (!vibeLoop) {
+      vibeLoop = setInterval(() => {
+        try { if (navigator.vibrate) navigator.vibrate([400, 100, 400]); } catch (e) {}
+      }, 950);
+    }
+
     if (osc1) return;
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -3609,11 +3651,16 @@ route();
       const g = ctx.createGain();
       g.gain.value = 1.0;
       g.connect(ctx.destination);
-      osc1 = ctx.createOscillator(); osc2 = ctx.createOscillator();
-      osc1.type = 'sawtooth'; osc2.type = 'square';
-      osc1.frequency.value = 1150; osc2.frequency.value = 2300;
-      osc1.connect(g); osc2.connect(g);
-      osc1.start(); osc2.start();
+      osc1 = ctx.createOscillator();
+      osc2 = ctx.createOscillator();
+      osc1.type = 'sawtooth';
+      osc2.type = 'square';
+      osc1.frequency.value = 1150;
+      osc2.frequency.value = 2300;
+      osc1.connect(g);
+      osc2.connect(g);
+      osc1.start();
+      osc2.start();
       let hi = true;
       sweep = setInterval(() => {
         if (!ctx || !osc1) return;
@@ -3625,29 +3672,72 @@ route();
   };
 
   window.NT_stopSiren = function () {
+    sirenActive = false;
     strobe.classList.remove('on');
+    stopPill.classList.remove('on');
     clearInterval(sweep); sweep = null;
-    try { if (osc1) { osc1.stop(); osc1 = null; } if (osc2) { osc2.stop(); osc2 = null; } } catch (e) {}
+    clearInterval(vibeLoop); vibeLoop = null;
+    try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
+    try {
+      if (osc1) { osc1.stop(); osc1.disconnect(); osc1 = null; }
+      if (osc2) { osc2.stop(); osc2.disconnect(); osc2 = null; }
+    } catch (e) {}
+    syncButtons();
   };
 
-  const vSetup = document.getElementById('vSetup');
-  if (vSetup && !document.getElementById('ntTestSirenBtn')) {
-    const btn = document.createElement('button');
-    btn.type = 'button'; btn.id = 'ntTestSirenBtn'; btn.className = 'btn r full';
-    btn.textContent = '🚨 Test Ear-Piercing Siren & Flash (3s)';
-    btn.onclick = () => { window.NT_startSiren(); setTimeout(window.NT_stopSiren, 3000); };
-    const saveBtn = vSetup.querySelector('button[onclick*="saveSetup"]');
-    if (saveBtn) vSetup.insertBefore(btn, saveBtn); else vSetup.appendChild(btn);
+  window.NT_toggleSiren = function () {
+    if (sirenActive) window.NT_stopSiren();
+    else window.NT_startSiren();
+  };
+
+  // Lightweight 2-second check: auto-fires when Check-In Timer is overdue, stops when cleared
+  let wasOverdue = false;
+  setInterval(() => {
+    const timerBox = document.getElementById('ntSafetyTimerBox');
+    const isOverdue = !!(timerBox && !timerBox.classList.contains('hidden') && timerBox.classList.contains('overdue'));
+    if (isOverdue && !wasOverdue) {
+      window.NT_startSiren();
+    } else if (!isOverdue && wasOverdue) {
+      window.NT_stopSiren();
+    }
+    wasOverdue = isOverdue;
+  }, 2000);
+
+  function injectSirenControls() {
+    // 1. Continuous toggle button on #vSafety screen
+    const vSafety = document.getElementById('vSafety');
+    if (vSafety && !document.getElementById('ntSafetySirenBtn')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'ntSafetySirenBtn';
+      btn.className = 'act bg-d';
+      btn.style.borderColor = '#ef4444';
+      btn.onclick = window.NT_toggleSiren;
+      const emBtn = vSafety.querySelector('button[onclick*="callEmergency"]');
+      if (emBtn) vSafety.insertBefore(btn, emBtn);
+      else vSafety.appendChild(btn);
+    }
+
+    // 2. Continuous toggle button inside #vSetup
+    const vSetup = document.getElementById('vSetup');
+    if (vSetup && !document.getElementById('ntTestSirenBtn')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'ntTestSirenBtn';
+      btn.className = 'btn r full';
+      btn.onclick = window.NT_toggleSiren;
+      const saveBtn = vSetup.querySelector('button[onclick*="saveSetup"]');
+      if (saveBtn) vSetup.insertBefore(btn, saveBtn);
+      else vSetup.appendChild(btn);
+    }
+
+    syncButtons();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', injectSirenControls);
+  } else {
+    injectSirenControls();
   }
 })();
 </script>
-
-
-
-
-
-
-
-
-
-<script>
