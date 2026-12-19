@@ -3586,183 +3586,68 @@ route();
 })();
 </script>
 <script>
-// === BATCH 9D (FIXED): Unlocked Ear-Piercing Siren + Strobe Flash + Test Button ===
+// === BATCH 9D (CRASH-FREE): Ear-Piercing Siren + Strobe Flash ===
 (function () {
-  const oldStrobe = document.getElementById('ntStrobeOverlay');
-  if (oldStrobe) oldStrobe.remove();
-
   const st = document.createElement('style');
-  st.textContent = `
-    @keyframes ntPiercingStrobe {
-      0%, 100% { background-color: rgba(239, 68, 68, 0.88); }
-      50% { background-color: rgba(255, 255, 255, 0.90); }
-    }
-    #ntStrobeOverlay {
-      position: fixed;
-      inset: 0;
-      z-index: 1280;
-      pointer-events: none;
-      display: none;
-      animation: ntPiercingStrobe 0.24s infinite;
-    }
-    #ntStrobeOverlay.active {
-      display: block;
-    }
-  `;
+  st.textContent = '@keyframes ntStrobe{0%,100%{background:rgba(239,68,68,.88)}50%{background:rgba(255,255,255,.9)}}#ntStrobe{position:fixed;inset:0;z-index:1280;pointer-events:none;display:none;animation:ntStrobe .24s infinite}#ntStrobe.on{display:block}';
   document.head.appendChild(st);
 
   const strobe = document.createElement('div');
-  strobe.id = 'ntStrobeOverlay';
+  strobe.id = 'ntStrobe';
   document.body.appendChild(strobe);
 
-  // Pre-unlock a single shared AudioContext on the user's first click/tap anywhere
-  let sharedAudioCtx = null;
-  function unlockAudioContext() {
+  let ctx = null, osc1 = null, osc2 = null, sweep = null;
+
+  window.NT_startSiren = function () {
+    strobe.classList.add('on');
+    if (osc1) return;
     try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return null;
-      if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
-        sharedAudioCtx = new AudioCtx();
-      }
-      if (sharedAudioCtx.state === 'suspended') {
-        sharedAudioCtx.resume();
-      }
-      return sharedAudioCtx;
-    } catch (e) {
-      return null;
-    }
-  }
-  ['click', 'touchstart', 'keydown'].forEach(evt => {
-    document.addEventListener(evt, unlockAudioContext, { passive: true });
-  });
-
-  let sirenOsc1 = null;
-  let sirenOsc2 = null;
-  let sirenGain = null;
-  let sirenSweepTimer = null;
-  let sirenVibeTimer = null;
-  let sirenMutedForCurrentOverdue = false;
-
-  function startPiercingSirenAndStrobe() {
-    if (sirenMutedForCurrentOverdue) return;
-    strobe.classList.add('active');
-
-    if (!sirenVibeTimer) {
-      sirenVibeTimer = setInterval(() => {
-        try { if (navigator.vibrate) navigator.vibrate([400, 100, 400]); } catch (e) {}
-      }, 950);
-    }
-
-    if (sirenOsc1) return;
-    const ctx = unlockAudioContext();
-    if (!ctx) return;
-
-    try {
-      sirenGain = ctx.createGain();
-      sirenGain.gain.setValueAtTime(1.0, ctx.currentTime);
-      sirenGain.connect(ctx.destination);
-
-      // 1100Hz - 2450Hz dual sawtooth/square warble: cuts through laptop & phone speakers
-      sirenOsc1 = ctx.createOscillator();
-      sirenOsc2 = ctx.createOscillator();
-      sirenOsc1.type = 'sawtooth';
-      sirenOsc2.type = 'square';
-      sirenOsc1.frequency.setValueAtTime(1150, ctx.currentTime);
-      sirenOsc2.frequency.setValueAtTime(2300, ctx.currentTime);
-
-      sirenOsc1.connect(sirenGain);
-      sirenOsc2.connect(sirenGain);
-      sirenOsc1.start();
-      sirenOsc2.start();
-
-      let high = true;
-      sirenSweepTimer = setInterval(() => {
-        if (!ctx || !sirenOsc1 || !sirenOsc2) return;
-        const now = ctx.currentTime;
-        sirenOsc1.frequency.exponentialRampToValueAtTime(high ? 1650 : 980, now + 0.16);
-        sirenOsc2.frequency.exponentialRampToValueAtTime(high ? 2650 : 1850, now + 0.16);
-        high = !high;
-      }, 190);
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ctx = ctx || new AC();
+      if (ctx.state === 'suspended') ctx.resume();
+      const g = ctx.createGain();
+      g.gain.value = 1.0;
+      g.connect(ctx.destination);
+      osc1 = ctx.createOscillator(); osc2 = ctx.createOscillator();
+      osc1.type = 'sawtooth'; osc2.type = 'square';
+      osc1.frequency.value = 1150; osc2.frequency.value = 2300;
+      osc1.connect(g); osc2.connect(g);
+      osc1.start(); osc2.start();
+      let hi = true;
+      sweep = setInterval(() => {
+        if (!ctx || !osc1) return;
+        osc1.frequency.setValueAtTime(hi ? 1650 : 980, ctx.currentTime);
+        osc2.frequency.setValueAtTime(hi ? 2650 : 1850, ctx.currentTime);
+        hi = !hi;
+      }, 200);
     } catch (e) {}
-  }
+  };
 
-  function stopPiercingSirenAndStrobe() {
-    strobe.classList.remove('active');
-    if (sirenSweepTimer) { clearInterval(sirenSweepTimer); sirenSweepTimer = null; }
-    if (sirenVibeTimer) { clearInterval(sirenVibeTimer); sirenVibeTimer = null; }
-    try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
-    try {
-      if (sirenOsc1) { sirenOsc1.stop(); sirenOsc1.disconnect(); sirenOsc1 = null; }
-      if (sirenOsc2) { sirenOsc2.stop(); sirenOsc2.disconnect(); sirenOsc2 = null; }
-      if (sirenGain) { sirenGain.disconnect(); sirenGain = null; }
-    } catch (e) {}
-  }
+  window.NT_stopSiren = function () {
+    strobe.classList.remove('on');
+    clearInterval(sweep); sweep = null;
+    try { if (osc1) { osc1.stop(); osc1 = null; } if (osc2) { osc2.stop(); osc2 = null; } } catch (e) {}
+  };
 
-  // Add a 1-tap "🚨 Test Piercing Alarm (3s)" button inside #vSetup for instant laptop/pitch testing
-  function injectAlarmTestButton() {
-    const vSetup = document.getElementById('vSetup');
-    if (!vSetup || document.getElementById('ntTestSirenBtn')) return;
+  const vSetup = document.getElementById('vSetup');
+  if (vSetup && !document.getElementById('ntTestSirenBtn')) {
     const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'ntTestSirenBtn';
-    btn.className = 'btn r full';
+    btn.type = 'button'; btn.id = 'ntTestSirenBtn'; btn.className = 'btn r full';
     btn.textContent = '🚨 Test Ear-Piercing Siren & Flash (3s)';
-    btn.onclick = function () {
-      sirenMutedForCurrentOverdue = false;
-      startPiercingSirenAndStrobe();
-      setTimeout(() => {
-        const box = document.getElementById('ntSafetyTimerBox');
-        const stillOverdue = box && !box.classList.contains('hidden') && box.classList.contains('overdue');
-        if (!stillOverdue) stopPiercingSirenAndStrobe();
-      }, 3000);
-    };
+    btn.onclick = () => { window.NT_startSiren(); setTimeout(window.NT_stopSiren, 3000); };
     const saveBtn = vSetup.querySelector('button[onclick*="saveSetup"]');
-    if (saveBtn) vSetup.insertBefore(btn, saveBtn);
-    else vSetup.appendChild(btn);
-  }
-
-  const observer = new MutationObserver(() => {
-    const box = document.getElementById('ntSafetyTimerBox');
-    if (!box) return;
-
-    const isOverdue = !box.classList.contains('hidden') && box.classList.contains('overdue');
-    if (isOverdue) {
-      startPiercingSirenAndStrobe();
-
-      if (!document.getElementById('ntMuteSirenBtn')) {
-        const muteBtn = document.createElement('button');
-        muteBtn.type = 'button';
-        muteBtn.id = 'ntMuteSirenBtn';
-        muteBtn.className = 'btn a full';
-        muteBtn.style.marginTop = '4px';
-        muteBtn.textContent = '🔇 Silence Piercing Alarm';
-        muteBtn.onclick = function () {
-          sirenMutedForCurrentOverdue = true;
-          stopPiercingSirenAndStrobe();
-          this.textContent = '🔇 Alarm Silenced';
-          this.disabled = true;
-        };
-        box.appendChild(muteBtn);
-      }
-    } else {
-      sirenMutedForCurrentOverdue = false;
-      stopPiercingSirenAndStrobe();
-    }
-  });
-
-  observer.observe(document.body, {
-    attributes: true,
-    attributeFilter: ['class'],
-    childList: true,
-    subtree: true
-  });
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', injectAlarmTestButton);
-  } else {
-    injectAlarmTestButton();
+    if (saveBtn) vSetup.insertBefore(btn, saveBtn); else vSetup.appendChild(btn);
   }
 })();
 </script>
 
 
+
+
+
+
+
+
+
+<script>
