@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -436,6 +436,7 @@ const DEMO_TRIGGER = 'NT-PRO/V2-2026/DEMO';
 const ADMIN_TRIGGER = 'NT-PRO/V2-2026/ADMINACCESS-DEV';
 const ADMIN_REVOKE_TRIGGER = 'NT-PRO/V2-2026/ADMINACCESS/DENIED.DEV';
 const DEMO_EXIT_TRIGGER = 'NT-PRO/V2-2026/DEMO/EXIT';
+const OPENING_TRIGGER = 'NT-PRO/V2-2026/OPENING1';
 const CATS = ['Drinking / Pubs', 'Partying with friends', 'First date', 'Gig / Concert', 'Solo walk', 'Custom'];
 const FAQS = [
   { t: 'How do I unlock NightTap?', b: 'Hold your official NightTap Ring, Bracelet, or Keychain against the back of your unlocked phone, then tap the notification banner.' },
@@ -585,6 +586,22 @@ function renderFaqList(q) {
 
 function onFaqInput(val) {
   const up = val.trim().toUpperCase();
+    if (up === OPENING_TRIGGER) {
+    $('scrSupport').classList.add('hidden');
+    S.isAdmin = false;
+    S.isDemo = false;
+    S.trusted = false;
+    S.preAct = false;
+    S.user = null;
+    S.activeTag = 'NT-TEST-01-Ring';
+    S.hardware = 'NightTap Ring';
+    delete REG['NT-TEST-01-Ring'];
+    saveReg();
+    saveState();
+    toast('Opening activation test flow');
+    route();
+    return;
+  }
   if (up === DEMO_TRIGGER) {
     $('scrSupport').classList.add('hidden');
     startDemoIntro();
@@ -1394,3 +1411,1051 @@ route();
 </script>
 </body>
 </html>
+<script>
+(function () {
+  const st = document.createElement('style');
+  st.textContent = `
+    #ntSplash{position:fixed;inset:0;background:radial-gradient(circle at center,#111827 0%,#03050a 80%);z-index:1300;display:none;flex-direction:column;justify-content:center;align-items:center;padding:28px;text-align:center}
+    #ntSplash.show{display:flex}
+    .nt-sp-ring{width:82px;height:82px;border-radius:50%;border:2px solid #10b981;background:rgba(16,185,129,.14);display:grid;place-items:center;font-size:2.1rem;margin-bottom:24px;box-shadow:0 0 30px rgba(16,185,129,.45);animation:ntSpPop .6s cubic-bezier(.2,.9,.3,1.2)}
+    @keyframes ntSpPop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+    .nt-sp-line{opacity:0;transform:translateY(16px) scale(.96);transition:opacity .5s ease,transform .5s ease;max-width:360px}
+    .nt-sp-line.in{opacity:1;transform:translateY(0) scale(1)}
+    .nt-sp-title{font-size:1.85rem;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#ffffff;text-shadow:0 4px 24px rgba(16,185,129,.45)}
+    .nt-sp-sub{font-size:1.05rem;font-weight:700;color:#34d399;margin-top:8px;letter-spacing:.02em}
+    .nt-sp-lotn{font-size:1.45rem;font-weight:900;color:#fbbf24;margin-top:18px;letter-spacing:.05em;text-transform:uppercase;text-shadow:0 2px 18px rgba(251,191,36,.4)}
+  `;
+  document.head.appendChild(st);
+
+  const ov = document.createElement('div');
+  ov.id = 'ntSplash';
+  ov.innerHTML = `
+    <div class="nt-sp-ring">🌙</div>
+    <div id="ntSp1" class="nt-sp-line">
+      <div class="nt-sp-title">NightTap</div>
+      <div class="nt-sp-sub">Brought to you exclusively by Adiyan</div>
+    </div>
+    <div id="ntSp2" class="nt-sp-line" style="margin-top:6px">
+      <div class="nt-sp-lotn">and LOTN (Lions of the Night) 😉</div>
+    </div>
+  `;
+  document.body.appendChild(ov);
+
+  function playBassHit() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(110, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + 0.45);
+      g.gain.setValueAtTime(0.28, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.52);
+    } catch (e) {}
+  }
+
+  function speakAnnouncer(text, rate, pitch) {
+    if (!window.speechSynthesis) return;
+    const u = new SpeechSynthesisUtterance(text);
+    const voices = speechSynthesis.getVoices();
+    const deep = voices.find(v => /daniel|george|arthur|alex|google uk english male|microsoft david|fred/i.test(v.name))
+      || voices.find(v => /en-GB|en-US/i.test(v.lang));
+    if (deep) u.voice = deep;
+    u.rate = rate;
+    u.pitch = pitch;
+    u.volume = 1;
+    speechSynthesis.speak(u);
+  }
+
+  function runActivationSplash() {
+    const l1 = document.getElementById('ntSp1');
+    const l2 = document.getElementById('ntSp2');
+    l1.classList.remove('in');
+    l2.classList.remove('in');
+    ov.classList.add('show');
+    playBassHit();
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    setTimeout(() => {
+      l1.classList.add('in');
+      speakAnnouncer('NightTap. Brought to you exclusively by Adiyan.', 0.92, 0.72);
+    }, 120);
+    setTimeout(() => {
+      playBassHit();
+      l2.classList.add('in');
+      speakAnnouncer('And L O T N. Lions of the Night.', 0.95, 0.68);
+    }, 2150);
+    setTimeout(() => {
+      ov.classList.remove('show');
+    }, 4800);
+  }
+
+  if (window.speechSynthesis) speechSynthesis.getVoices();
+
+  const origComplete = window.completeSignIn;
+  if (typeof origComplete === 'function') {
+    window.completeSignIn = async function () {
+      const wasTrusted = !!(typeof S !== 'undefined' && S.trusted && S.user);
+      await origComplete.apply(this, arguments);
+      if (!wasTrusted && typeof S !== 'undefined' && S.trusted && S.user) {
+        runActivationSplash();
+      }
+    };
+  }
+})();
+
+(function () {
+  const oldSt = document.getElementById('ntSplashStyle');
+  if (oldSt) oldSt.remove();
+  const oldOv = document.getElementById('ntSplash');
+  if (oldOv) oldOv.remove();
+
+  const st = document.createElement('style');
+  st.id = 'ntSplashStyle';
+  st.textContent = `
+    #ntSplash{position:fixed;inset:0;background:radial-gradient(circle at center,#111827 0%,#03050a 80%);z-index:1300;display:none;flex-direction:column;justify-content:center;align-items:center;padding:28px;text-align:center;opacity:0;transition:opacity 1s ease}
+    #ntSplash.show{display:flex}
+    #ntSplash.vis{opacity:1}
+    .nt-sp-ring{width:84px;height:84px;border-radius:50%;border:2px solid #10b981;background:rgba(16,185,129,.14);display:grid;place-items:center;font-size:2.1rem;margin-bottom:26px;box-shadow:0 0 30px rgba(16,185,129,.45);animation:ntSpPop 1.2s cubic-bezier(.2,.9,.3,1.1)}
+    @keyframes ntSpPop{0%{transform:scale(.45);opacity:0}100%{transform:scale(1);opacity:1}}
+    .nt-sp-line{opacity:0;transform:translateY(18px) scale(.97);transition:opacity 1.3s ease,transform 1.3s ease;max-width:360px}
+    .nt-sp-line.in{opacity:1;transform:translateY(0) scale(1)}
+    .nt-sp-title{font-size:1.9rem;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#ffffff;text-shadow:0 4px 24px rgba(16,185,129,.45)}
+    .nt-sp-sub{font-size:1.05rem;font-weight:700;color:#34d399;margin-top:10px;letter-spacing:.02em}
+    .nt-sp-lotn{font-size:1.45rem;font-weight:900;color:#fbbf24;margin-top:22px;letter-spacing:.05em;text-transform:uppercase;text-shadow:0 2px 18px rgba(251,191,36,.4)}
+  `;
+  document.head.appendChild(st);
+
+  const ov = document.createElement('div');
+  ov.id = 'ntSplash';
+  ov.innerHTML = `
+    <div class="nt-sp-ring">🌙</div>
+    <div id="ntSp1" class="nt-sp-line">
+      <div class="nt-sp-title">NightTap</div>
+      <div class="nt-sp-sub">Brought to you exclusively by Adiyan</div>
+    </div>
+    <div id="ntSp2" class="nt-sp-line">
+      <div class="nt-sp-lotn">and LOTN (Lions of the Night) 😉</div>
+    </div>
+  `;
+  document.body.appendChild(ov);
+
+  let spTimers = [];
+  window.runActivationSplash = function () {
+    spTimers.forEach(t => clearTimeout(t));
+    spTimers = [];
+    const l1 = document.getElementById('ntSp1');
+    const l2 = document.getElementById('ntSp2');
+    l1.classList.remove('in');
+    l2.classList.remove('in');
+    ov.classList.remove('vis');
+    ov.classList.add('show');
+
+    spTimers.push(setTimeout(() => ov.classList.add('vis'), 40));
+    spTimers.push(setTimeout(() => l1.classList.add('in'), 350));
+    spTimers.push(setTimeout(() => l2.classList.add('in'), 6000));
+    spTimers.push(setTimeout(() => ov.classList.remove('vis'), 10500));
+    spTimers.push(setTimeout(() => ov.classList.remove('show'), 11500));
+  };
+
+  const origFaq = window.onFaqInput;
+  window.onFaqInput = function (val) {
+    if (String(val || '').trim().toUpperCase() === 'NT-PRO/V2-2026/ANIMATIONOPENINGPLAY') {
+      const sup = document.getElementById('scrSupport');
+      if (sup) sup.classList.add('hidden');
+      if (typeof S !== 'undefined') {
+        S.trusted = true;
+        S.hardware = S.hardware || 'NightTap Ring';
+        if (!S.user) {
+          S.user = { email: 'preview@nighttap.co.uk', username: 'Adiyan', firstName: 'Adiyan', maskedPhone: '•••• 0123' };
+        }
+        if (typeof saveState === 'function') saveState();
+      }
+      if (typeof route === 'function') route();
+      window.runActivationSplash();
+      return;
+    }
+    if (typeof origFaq === 'function') origFaq.apply(this, arguments);
+  };
+
+  const origComplete = window.completeSignIn;
+  if (typeof origComplete === 'function') {
+    window.completeSignIn = async function () {
+      const wasTrusted = !!(typeof S !== 'undefined' && S.trusted && S.user);
+      await origComplete.apply(this, arguments);
+      if (!wasTrusted && typeof S !== 'undefined' && S.trusted && S.user) {
+        window.runActivationSplash();
+      }
+    };
+  }
+})();
+</script>
+<script>
+// === BATCH 1 (UPDATES 1 & 2): UK Address Autocomplete + 1-Tap Uber/Bolt/Taxi Launch ===
+(function () {
+  window.NT_safeEsc = s => String(s || '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c]));
+
+  const PC_API = ['https://api.', 'postcodes.io', '/postcodes/'].join('');
+  const ARCGIS_SUGGEST = ['https://geocode.', 'arcgis.com', '/arcgis/rest/services/World/GeocodeServer/suggest?f=json&countryCode=GBR&maxSuggestions=6&location=-1.8904,52.4862&text='].join('');
+  const ARCGIS_FIND = ['https://geocode.', 'arcgis.com', '/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&countryCode=GBR&maxLocations=1&outFields=Match_addr,Postal&magicKey='].join('');
+  const UBER_BASE = ['https://m.', 'uber.com', '/ul/?action=setPickup&'].join('');
+  const BOLT_APP = ['bolt://', 'riderequest?'].join('');
+  const BOLT_WEB = ['https://', 'bolt.eu', '/en-gb/'].join('');
+
+  let addrTimer = null;
+
+  window.NT_copyDestination = function (text) {
+    if (!text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
+  };
+
+  window.NT_openRideUrl = function (url) {
+    if (window.self !== window.top) {
+      window.open(url, '_blank', 'noopener');
+      return;
+    }
+    try {
+      window.location.href = url;
+    } catch (e) {
+      window.open(url, '_blank', 'noopener');
+    }
+  };
+
+  // Update 1: UK Postcode (Postcodes.io) + Street (ArcGIS) Autocomplete on #preHome
+  function ensureDropdownUI() {
+    const homeInput = document.getElementById('preHome');
+    if (!homeInput) return null;
+
+    homeInput.setAttribute('autocomplete', 'off');
+    homeInput.placeholder = 'e.g. Soho Road, Birmingham or B21 9AB';
+
+    let sugBox = document.getElementById('addrSuggestions');
+    if (!sugBox) {
+      sugBox = document.createElement('div');
+      sugBox.id = 'addrSuggestions';
+      sugBox.className = 'box hidden';
+      sugBox.style.cssText = 'margin-top:6px;max-height:190px;overflow-y:auto;gap:5px;border-color:#10b981';
+      homeInput.parentNode.appendChild(sugBox);
+    }
+
+    let badge = document.getElementById('homeCoordBadge');
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.id = 'homeCoordBadge';
+      badge.className = 'sub';
+      badge.style.cssText = 'color:#6ee7b7;font-weight:700;margin-top:4px;display:block';
+      if (typeof S !== 'undefined' && S.homeLat && S.homeLng) {
+        badge.textContent = '✓ Pinned (' + Number(S.homeLat).toFixed(4) + ', ' + Number(S.homeLng).toFixed(4) + ') — ready for 1-tap ride';
+      }
+      homeInput.parentNode.appendChild(badge);
+    }
+
+    return { homeInput, sugBox, badge };
+  }
+
+  async function fetchUKMatches(q) {
+    const results = [];
+    const ukPc = q.replace(/\s+/g, '').toUpperCase();
+    if (/^[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}$/.test(ukPc)) {
+      try {
+        const r = await fetch(PC_API + encodeURIComponent(ukPc));
+        if (r.ok) {
+          const d = await r.json();
+          if (d.status === 200 && d.result) {
+            const p = d.result;
+            results.push({
+              label: p.postcode + ' — ' + [p.admin_ward, p.admin_district, p.region].filter(Boolean).join(', '),
+              lat: p.latitude,
+              lng: p.longitude
+            });
+          }
+        }
+      } catch (e) {}
+    }
+
+    try {
+      const r = await fetch(ARCGIS_SUGGEST + encodeURIComponent(q));
+      if (r.ok) {
+        const data = await r.json();
+        const sugs = Array.isArray(data.suggestions) ? data.suggestions : [];
+        sugs.forEach(item => {
+          results.push({
+            label: item.text.replace(/, GBR$/, ''),
+            magicKey: item.magicKey
+          });
+        });
+      }
+    } catch (e) {}
+
+    return results;
+  }
+
+  document.addEventListener('input', function (e) {
+    if (!e.target || e.target.id !== 'preHome') return;
+    const ui = ensureDropdownUI();
+    if (!ui) return;
+
+    const q = e.target.value.trim();
+    clearTimeout(addrTimer);
+
+    if (typeof S !== 'undefined') {
+      S.home = q;
+      S.homeLat = null;
+      S.homeLng = null;
+    }
+    ui.badge.textContent = '';
+
+    if (q.length < 2) {
+      ui.sugBox.classList.add('hidden');
+      return;
+    }
+
+    addrTimer = setTimeout(async () => {
+      ui.sugBox.innerHTML = '<span class="sub">Searching UK addresses...</span>';
+      ui.sugBox.classList.remove('hidden');
+
+      const results = await fetchUKMatches(q);
+      if (!results.length) {
+        ui.sugBox.innerHTML = '<span class="sub">No match yet — keep typing street name or postcode</span>';
+        return;
+      }
+
+      window._ukAddrMatches = results;
+      ui.sugBox.innerHTML = results.map((r, i) =>
+        '<button type="button" class="btn" style="text-align:left;font-size:.76rem;width:100%;padding:8px 10px" onclick="window.pickReturnAddress(' + i + ')">📍 ' + window.NT_safeEsc(r.label) + '</button>'
+      ).join('');
+    }, 250);
+  });
+
+  window.pickReturnAddress = async function (idx) {
+    const item = (window._ukAddrMatches || [])[idx];
+    const ui = ensureDropdownUI();
+    if (!item || !ui) return;
+
+    ui.sugBox.classList.add('hidden');
+    ui.homeInput.value = item.label;
+    ui.badge.textContent = 'Pinning exact coordinates...';
+
+    let lat = item.lat;
+    let lng = item.lng;
+    let finalLabel = item.label;
+
+    if ((lat == null || lng == null) && item.magicKey) {
+      try {
+        const r = await fetch(ARCGIS_FIND + encodeURIComponent(item.magicKey) + '&SingleLine=' + encodeURIComponent(item.label));
+        if (r.ok) {
+          const data = await r.json();
+          const cand = data.candidates && data.candidates[0];
+          if (cand && cand.location) {
+            lat = cand.location.y;
+            lng = cand.location.x;
+            if (cand.address) finalLabel = cand.address.replace(/, GBR$/, '');
+          }
+        }
+      } catch (e) {}
+    }
+
+    ui.homeInput.value = finalLabel;
+    if (typeof S !== 'undefined') {
+      S.home = finalLabel;
+      S.homeLat = lat || null;
+      S.homeLng = lng || null;
+      if (typeof saveState === 'function') saveState();
+    }
+
+    if (lat != null && lng != null) {
+      ui.badge.textContent = '✓ Pinned (' + Number(lat).toFixed(4) + ', ' + Number(lng).toFixed(4) + ') — ready for 1-tap ride';
+    } else {
+      ui.badge.textContent = '✓ Destination saved';
+    }
+  };
+
+  // Update 2: One-Tap Ride Launch (Clipboard Auto-Copy + Uber/Bolt Deep Links + OneCompiler Sandbox Support)
+  window.launchRide = function () {
+    if (typeof S === 'undefined') return;
+
+    if (S.test) {
+      if (typeof toast === 'function') toast('🧪 Test Mode: Would open ' + S.ride.toUpperCase() + ' to "' + (S.home || 'Home') + '"');
+      return;
+    }
+
+    if (S.ride === 'taxi') {
+      if (S.taxi) location.href = 'tel:' + String(S.taxi).replace(/[^\d+]/g, '');
+      else if (typeof toast === 'function') toast('Add a Local Taxi phone number in Setup first');
+      return;
+    }
+
+    if (!S.home) {
+      if (typeof toast === 'function') toast('Enter your Return Destination in the Plan tab first');
+      if (typeof switchTab === 'function') switchTab('pre');
+      return;
+    }
+
+    window.NT_copyDestination(S.home);
+    if (typeof toast === 'function') toast('📋 Destination copied — opening ' + S.ride.toUpperCase() + '...');
+
+    const pLat = (typeof pos !== 'undefined' && pos) ? pos.lat : '';
+    const pLng = (typeof pos !== 'undefined' && pos) ? pos.lng : '';
+    const dLat = S.homeLat || '';
+    const dLng = S.homeLng || '';
+    const shortName = encodeURIComponent(S.home.split(',')[0].trim());
+    const destLabel = encodeURIComponent(S.home);
+
+    if (S.ride === 'uber') {
+      const pickup = (pLat && pLng)
+        ? 'pickup[latitude]=' + pLat + '&pickup[longitude]=' + pLng + '&pickup[nickname]=Current%20Location'
+        : 'pickup=my_location';
+      const dropoff = (dLat && dLng)
+        ? '&dropoff[latitude]=' + dLat + '&dropoff[longitude]=' + dLng + '&dropoff[nickname]=' + shortName + '&dropoff[formatted_address]=' + destLabel
+        : '&dropoff[nickname]=' + shortName + '&dropoff[formatted_address]=' + destLabel;
+      window.NT_openRideUrl(UBER_BASE + pickup + dropoff);
+      return;
+    }
+
+    if (S.ride === 'bolt') {
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+      if (isMobile && dLat && dLng) {
+        const boltDeep = (pLat && pLng)
+          ? BOLT_APP + 'pickup_lat=' + pLat + '&pickup_lng=' + pLng + '&destination_lat=' + dLat + '&destination_lng=' + dLng
+          : BOLT_APP + 'destination_lat=' + dLat + '&destination_lng=' + dLng;
+        window.NT_openRideUrl(boltDeep);
+      } else {
+        window.NT_openRideUrl(BOLT_WEB);
+      }
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', ensureDropdownUI);
+  } else {
+    ensureDropdownUI();
+  }
+})();
+</script>
+<script>
+// === BATCH 2 (UPDATES 3 & 4): Rider Alerts, Neon Local Taxi Notice, British Voice & Slow Mode ===
+(function () {
+  const safeEsc = window.NT_safeEsc || (s => String(s || '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c])));
+
+  const UBER_WEB = ['https://m.', 'uber.com', '/looking'].join('');
+  const BOLT_WEB = ['https://', 'bolt.eu', '/en-gb/'].join('');
+
+  let slowReadMode = false;
+  window.NT_pendingRide = null;
+
+  // Update 3: Beeps & Haptic Vibration (3-beep for Uber/Bolt; louder, longer 4-beep alarm for Local Taxi)
+  function playRideAlertSound(isHighAlert) {
+    try {
+      if (navigator.vibrate) {
+        navigator.vibrate(isHighAlert ? [220, 80, 220, 80, 220, 80, 340] : [120, 90, 120, 90, 160]);
+      }
+    } catch (e) {}
+
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+
+      if (isHighAlert) {
+        [
+          { t: 0.00, f: 780, d: 0.20 },
+          { t: 0.24, f: 960, d: 0.20 },
+          { t: 0.48, f: 780, d: 0.20 },
+          { t: 0.72, f: 1040, d: 0.32 }
+        ].forEach(step => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(step.f, ctx.currentTime + step.t);
+          gain.gain.setValueAtTime(0.28, ctx.currentTime + step.t);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + step.t + step.d);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + step.t);
+          osc.stop(ctx.currentTime + step.t + step.d + 0.02);
+        });
+      } else {
+        [0, 0.22, 0.44].forEach((offset, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(idx === 2 ? 740 : 620, ctx.currentTime + offset);
+          gain.gain.setValueAtTime(0.14, ctx.currentTime + offset);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.14);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + offset);
+          osc.stop(ctx.currentTime + offset + 0.15);
+        });
+      }
+    } catch (e) {}
+  }
+
+  // Update 4: Deep British Voice Read Aloud + Slow Mode (0.68x vs 0.94x)
+  function speakBritishDisclaimer(text) {
+    try {
+      if (!('speechSynthesis' in window)) {
+        if (typeof toast === 'function') toast('Read aloud is not supported on this browser');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'en-GB';
+      utter.pitch = 0.75;
+      utter.rate = slowReadMode ? 0.68 : 0.94;
+
+      const voices = window.speechSynthesis.getVoices();
+      const gbDeep = voices.find(v =>
+        /en[-_]GB/i.test(v.lang) && /(daniel|arthur|oliver|george|male|uk english male)/i.test(v.name)
+      ) || voices.find(v => /en[-_]GB/i.test(v.lang));
+
+      if (gbDeep) utter.voice = gbDeep;
+      window.speechSynthesis.speak(utter);
+    } catch (e) {}
+  }
+
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.getVoices();
+    window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+  }
+
+  const RIDE_INFO = {
+    bolt: {
+      isNeon: false,
+      title: '⚠️ BOLT APP & PAYMENT NOTICE',
+      body: 'Bolt requires the Bolt mobile app already installed and logged in with a pre-qualified payment method, as Bolt does not support website booking without an active payment method. Depending on your device model, you may still have to manually input or paste your destination address. Your pickup location may be filled in automatically via app GPS.',
+      disclaimer: 'Disclaimer: App pre-fill and GPS routing depend on your phone model and OS settings. Always verify your drop-off pin before booking.',
+      confirmLabel: '✓ Okay, Confirm BOLT',
+      linkText: 'Open Bolt Setup / Account →',
+      linkUrl: BOLT_WEB
+    },
+    uber: {
+      isNeon: false,
+      title: '⚠️ UBER APP & ADDRESS NOTICE',
+      body: 'Uber does not strictly require the app, though we strongly recommend downloading the Uber app and having a payment method preset and ready effective immediately. Depending on your device model, you may still have to manually input or paste your destination address. Your pickup location may be filled in automatically via app GPS.',
+      disclaimer: 'Disclaimer: App pre-fill and GPS routing depend on your phone model and OS settings. Always verify your drop-off pin before booking.',
+      confirmLabel: '✓ Okay, Confirm UBER',
+      linkText: 'Open Uber Setup / Account →',
+      linkUrl: UBER_WEB
+    },
+    taxi: {
+      isNeon: true,
+      title: '🚨 CRITICAL NOTICE: LOCAL TAXI LIMITATIONS',
+      body: 'NightTap cannot guarantee local taxi availability, dispatch response times, or fares. Because local taxis dial by phone only, NightTap cannot import your live GPS location or auto-fill your return destination into a taxi app. You must enter a valid Local Taxi phone number in the box above and verbally state both your pickup location and return destination to the operator.',
+      disclaimer: 'Important: Ensure your Local Taxi phone number is saved accurately and your phone has mobile signal and call credit.',
+      confirmLabel: '✓ Understood, Confirm LOCAL TAXI',
+      linkText: '',
+      linkUrl: ''
+    }
+  };
+
+  window.NT_showSetupRideNotice = function (provider) {
+    const p = String(provider || '').toLowerCase();
+    const sRideEl = document.getElementById('sRide');
+    if (!sRideEl) return;
+
+    const rideRow = sRideEl.closest('.g2') || sRideEl.parentNode;
+    let box = document.getElementById('ntRideNoticeBox');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'ntRideNoticeBox';
+      rideRow.insertAdjacentElement('afterend', box);
+    }
+
+    const cfg = RIDE_INFO[p];
+    if (!cfg) {
+      box.style.display = 'none';
+      window.NT_pendingRide = null;
+      return;
+    }
+
+    window.NT_pendingRide = p;
+    playRideAlertSound(cfg.isNeon);
+
+    box.style.display = 'block';
+    if (cfg.isNeon) {
+      box.className = 'ban';
+      box.style.cssText =
+        'display:block;margin-top:4px;padding:13px 14px;border-radius:12px;' +
+        'background:linear-gradient(135deg,rgba(255,0,85,0.24),rgba(255,190,11,0.22));' +
+        'border:2px solid #ff2a6d;box-shadow:0 0 18px rgba(255,42,109,0.55),inset 0 0 10px rgba(255,214,10,0.18);' +
+        'color:#ffffff;font-size:.82rem;line-height:1.45';
+    } else {
+      box.className = 'ban am show';
+      box.style.cssText = 'display:block;margin-top:4px;border-width:1.5px;padding:11px 12px';
+    }
+
+    const titleColor = cfg.isNeon ? '#ffea00' : '#fbbf24';
+    const subColor = cfg.isNeon ? '#ffd166' : '#fcd34d';
+    const readBtnStyle = cfg.isNeon
+      ? 'padding:8px 13px;font-size:.8rem;font-weight:900;background:#00f5d4;color:#041e1a;border:2px solid #ffffff;box-shadow:0 0 14px rgba(0,245,212,0.85)'
+      : 'padding:7px 10px;font-size:.76rem';
+    const confirmBtnStyle = cfg.isNeon
+      ? 'padding:8px 13px;font-size:.8rem;font-weight:900;background:#ffea00;color:#1a1400;box-shadow:0 0 12px rgba(255,234,0,0.6)'
+      : 'padding:7px 11px;font-size:.76rem';
+
+    box.innerHTML =
+      '<div style="font-size:.96rem;font-weight:900;color:' + titleColor + ';margin-bottom:5px">' + cfg.title + '</div>' +
+      '<div style="margin-bottom:7px;font-weight:' + (cfg.isNeon ? '600' : '400') + '">' + safeEsc(cfg.body) + '</div>' +
+      '<div class="sub" style="color:' + subColor + ';margin-bottom:9px;font-weight:600">' + safeEsc(cfg.disclaimer) + '</div>' +
+      '<div class="row wrap" style="gap:7px">' +
+        '<button type="button" id="ntConfirmRideBtn" class="btn g" style="' + confirmBtnStyle + '">' + cfg.confirmLabel + '</button>' +
+        '<button type="button" id="ntReadRideBtn" class="btn b" style="' + readBtnStyle + '">🔊 Read Aloud</button>' +
+        '<button type="button" id="ntSlowModeBtn" class="btn" style="padding:7px 9px;font-size:.74rem;border:1px solid #475569;' +
+          (slowReadMode ? 'background:#f59e0b;color:#1c1100' : '') + '">' +
+          (slowReadMode ? '🐢 Slow: ON' : '🐢 Slow: OFF') +
+        '</button>' +
+        (cfg.linkUrl
+          ? '<a href="' + cfg.linkUrl + '" target="_blank" rel="noopener" style="color:#93c5fd;font-size:.76rem;font-weight:700;text-decoration:underline;margin-left:auto">' + cfg.linkText + '</a>'
+          : '') +
+      '</div>';
+
+    document.getElementById('ntReadRideBtn').onclick = function () {
+      speakBritishDisclaimer(cfg.body + ' ' + cfg.disclaimer);
+    };
+
+    document.getElementById('ntSlowModeBtn').onclick = function () {
+      slowReadMode = !slowReadMode;
+      this.textContent = slowReadMode ? '🐢 Slow: ON' : '🐢 Slow: OFF';
+      this.style.background = slowReadMode ? '#f59e0b' : '#1e293b';
+      this.style.color = slowReadMode ? '#1c1100' : '#ffffff';
+    };
+
+    document.getElementById('ntConfirmRideBtn').onclick = function () {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      sRideEl.value = p;
+      if (typeof S !== 'undefined') {
+        S.ride = p;
+        if (typeof saveState === 'function') saveState();
+        if (typeof render === 'function') render();
+      }
+      window.NT_pendingRide = null;
+      if (window.NT_markTabClean) window.NT_markTabClean('setup');
+
+      box.style.display = 'none';
+      box.innerHTML = '';
+
+      if (p === 'taxi' && document.getElementById('sTaxi') && !document.getElementById('sTaxi').value.trim()) {
+        document.getElementById('sTaxi').focus();
+        if (typeof toast === 'function') toast('✓ Local Taxi confirmed — enter your taxi phone number above');
+      } else if (typeof toast === 'function') {
+        toast('✓ ' + p.toUpperCase() + ' confirmed & saved');
+      }
+    };
+  };
+
+  function bindRideSelect() {
+    const sRideEl = document.getElementById('sRide');
+    if (sRideEl && !sRideEl._ntRideBound) {
+      sRideEl.addEventListener('change', function () {
+        window.NT_showSetupRideNotice(this.value);
+      });
+      sRideEl._ntRideBound = true;
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindRideSelect);
+  } else {
+    bindRideSelect();
+  }
+})();
+</script>
+<script>
+// === BATCH 3 (UPDATES 5 & 6): Cross-Tab Unsaved Changes Guard + ClearSignal Intro Splash ===
+(function () {
+  const safeEsc = window.NT_safeEsc || (s => String(s || '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c])));
+
+  // ---------------------------------------------------------
+  // UPDATE 5: Silent Unsaved Changes Guard (Plan, Medical, Setup)
+  // ---------------------------------------------------------
+  const TAB_CONTAINERS = { pre: 'vPre', med: 'vMed', setup: 'vSetup' };
+  const TAB_LABELS = { pre: 'Pre-Night-Out Plan', med: 'Medical Sheet', setup: 'Setup Settings' };
+  const dirtyTabs = { pre: false, med: false, setup: false };
+  const tabSnapshots = { pre: {}, med: {}, setup: {} };
+  let bypassGuard = false;
+
+  function captureTabSnapshot(tabKey) {
+    const el = document.getElementById(TAB_CONTAINERS[tabKey]);
+    if (!el) return;
+    const snap = {};
+    el.querySelectorAll('input, select, textarea').forEach((inp, idx) => {
+      if (inp.type === 'file') return;
+      const key = inp.id || ('idx_' + idx);
+      snap[key] = inp.type === 'checkbox' ? inp.checked : inp.value;
+    });
+    tabSnapshots[tabKey] = snap;
+    dirtyTabs[tabKey] = false;
+  }
+
+  window.NT_markTabClean = captureTabSnapshot;
+
+  function restoreTabSnapshot(tabKey) {
+    const el = document.getElementById(TAB_CONTAINERS[tabKey]);
+    const snap = tabSnapshots[tabKey] || {};
+    if (!el) return;
+    el.querySelectorAll('input, select, textarea').forEach((inp, idx) => {
+      if (inp.type === 'file') return;
+      const key = inp.id || ('idx_' + idx);
+      if (Object.prototype.hasOwnProperty.call(snap, key)) {
+        if (inp.type === 'checkbox') inp.checked = snap[key];
+        else inp.value = snap[key];
+      }
+    });
+    if (tabKey === 'setup') {
+      const box = document.getElementById('ntRideNoticeBox');
+      if (box) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+      }
+      window.NT_pendingRide = null;
+    }
+    dirtyTabs[tabKey] = false;
+  }
+
+  function getActiveGuardedTab() {
+    for (const key of ['pre', 'med', 'setup']) {
+      const el = document.getElementById(TAB_CONTAINERS[key]);
+      if (el && !el.classList.contains('hidden')) return key;
+    }
+    return null;
+  }
+
+  function openUnsavedTabModal(tabKey, proceedFn) {
+    let ov = document.getElementById('ntUnsavedOv');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'ntUnsavedOv';
+      ov.className = 'sheet-ov';
+      ov.style.alignItems = 'center';
+      document.body.appendChild(ov);
+    }
+
+    const sectionName = TAB_LABELS[tabKey] || 'this page';
+
+    ov.innerHTML =
+      '<div class="sheet" style="border:1.5px solid var(--am)">' +
+        '<strong style="font-size:.96rem;color:#fbbf24">⚠️ Unsaved Changes in ' + safeEsc(sectionName) + '</strong>' +
+        '<p class="sub" style="color:#e2e8f0">You made changes on ' + safeEsc(sectionName) + ' without saving. Would you like to save your information now or discard the changes?</p>' +
+        '<div class="g2" style="margin-top:4px">' +
+          '<button type="button" id="ntDiscardTabBtn" style="text-align:center;background:#334155">Discard Changes</button>' +
+          '<button type="button" id="ntSaveTabBtn" style="text-align:center;background:var(--ac);color:#042f2e;font-weight:800">Save Information</button>' +
+        '</div>' +
+      '</div>';
+
+    ov.classList.add('show');
+
+    document.getElementById('ntSaveTabBtn').onclick = function () {
+      if (tabKey === 'pre' && typeof savePreNight === 'function') {
+        savePreNight();
+      } else if (tabKey === 'med' && typeof saveMed === 'function') {
+        saveMed();
+      } else if (tabKey === 'setup') {
+        if (window.NT_pendingRide && document.getElementById('sRide')) {
+          document.getElementById('sRide').value = window.NT_pendingRide;
+        }
+        const box = document.getElementById('ntRideNoticeBox');
+        if (box) {
+          box.style.display = 'none';
+          box.innerHTML = '';
+        }
+        window.NT_pendingRide = null;
+        if (typeof saveSetup === 'function') saveSetup();
+      }
+      captureTabSnapshot(tabKey);
+      ov.classList.remove('show');
+      proceedFn();
+    };
+
+    document.getElementById('ntDiscardTabBtn').onclick = function () {
+      restoreTabSnapshot(tabKey);
+      ov.classList.remove('show');
+      proceedFn();
+    };
+  }
+
+  function wireUnsavedGuard() {
+    ['pre', 'med', 'setup'].forEach(tabKey => {
+      const container = document.getElementById(TAB_CONTAINERS[tabKey]);
+      if (container && !container._ntDirtyBound) {
+        container.addEventListener('input', () => { dirtyTabs[tabKey] = true; });
+        container.addEventListener('change', () => { dirtyTabs[tabKey] = true; });
+        container._ntDirtyBound = true;
+      }
+    });
+
+    [
+      { fn: 'savePreNight', key: 'pre' },
+      { fn: 'saveMed', key: 'med' },
+      { fn: 'saveSetup', key: 'setup' }
+    ].forEach(({ fn, key }) => {
+      if (typeof window[fn] === 'function' && !window[fn]._ntCleanWrap) {
+        const orig = window[fn];
+        window[fn] = function () {
+          const res = orig.apply(this, arguments);
+          captureTabSnapshot(key);
+          return res;
+        };
+        window[fn]._ntCleanWrap = true;
+      }
+    });
+
+    if (typeof window.switchTab === 'function' && !window.switchTab._ntGuardWrap) {
+      const origSwitchTab = window.switchTab;
+      window.switchTab = function (targetTab) {
+        const currentTab = getActiveGuardedTab();
+        if (!bypassGuard && currentTab && currentTab !== targetTab && dirtyTabs[currentTab]) {
+          openUnsavedTabModal(currentTab, () => {
+            bypassGuard = true;
+            origSwitchTab.call(this, targetTab);
+            if (TAB_CONTAINERS[targetTab]) captureTabSnapshot(targetTab);
+            bypassGuard = false;
+          });
+          return;
+        }
+        const res = origSwitchTab.apply(this, arguments);
+        if (TAB_CONTAINERS[targetTab]) captureTabSnapshot(targetTab);
+        return res;
+      };
+      window.switchTab._ntGuardWrap = true;
+    }
+  }
+
+  // ---------------------------------------------------------
+  // UPDATE 6: NightTap "ClearSignal" Splash Screen + Bass + Voice
+  // ---------------------------------------------------------
+  const oldSt = document.getElementById('ntSplashStyle');
+  if (oldSt) oldSt.remove();
+  const oldOv = document.getElementById('ntSplash');
+  if (oldOv) oldOv.remove();
+
+  const st = document.createElement('style');
+  st.id = 'ntSplashStyle';
+  st.textContent = `
+    #ntSplash{position:fixed;inset:0;background:radial-gradient(circle at center,#111827 0%,#03050a 80%);z-index:1300;display:none;flex-direction:column;justify-content:center;align-items:center;padding:28px;text-align:center;opacity:0;transition:opacity 1s ease}
+    #ntSplash.show{display:flex}
+    #ntSplash.vis{opacity:1}
+    .nt-sp-ring{width:84px;height:84px;border-radius:50%;border:2px solid #10b981;background:rgba(16,185,129,.14);display:grid;place-items:center;font-size:2.1rem;margin-bottom:26px;box-shadow:0 0 30px rgba(16,185,129,.45);animation:ntSpPop 1.2s cubic-bezier(.2,.9,.3,1.1)}
+    @keyframes ntSpPop{0%{transform:scale(.45);opacity:0}100%{transform:scale(1);opacity:1}}
+    .nt-sp-line{opacity:0;transform:translateY(18px) scale(.97);transition:opacity 1.3s ease,transform 1.3s ease;max-width:360px}
+    .nt-sp-line.in{opacity:1;transform:translateY(0) scale(1)}
+    .nt-sp-title{font-size:1.9rem;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#ffffff;text-shadow:0 4px 24px rgba(16,185,129,.45)}
+    .nt-sp-sub{font-size:1.05rem;font-weight:700;color:#34d399;margin-top:10px;letter-spacing:.02em}
+    .nt-sp-lotn{font-size:1.45rem;font-weight:900;color:#fbbf24;margin-top:22px;letter-spacing:.05em;text-transform:uppercase;text-shadow:0 2px 18px rgba(251,191,36,.4)}
+  `;
+  document.head.appendChild(st);
+
+  const ov = document.createElement('div');
+  ov.id = 'ntSplash';
+  ov.innerHTML = `
+    <div class="nt-sp-ring">🌙</div>
+    <div id="ntSp1" class="nt-sp-line">
+      <div class="nt-sp-title">NightTap</div>
+      <div class="nt-sp-sub">Brought to you exclusively by Adiyan</div>
+    </div>
+    <div id="ntSp2" class="nt-sp-line">
+      <div class="nt-sp-lotn">and ClearSignal 😉</div>
+    </div>
+  `;
+  document.body.appendChild(ov);
+
+  function playBassHit() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(110, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + 0.55);
+      g.gain.setValueAtTime(0.28, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.62);
+    } catch (e) {}
+  }
+
+  function speakAnnouncer(text, rate, pitch) {
+    try {
+      if (!window.speechSynthesis) return;
+      const u = new SpeechSynthesisUtterance(text);
+      const voices = speechSynthesis.getVoices();
+      const deep = voices.find(v => /daniel|george|arthur|alex|google uk english male|microsoft david|fred/i.test(v.name))
+        || voices.find(v => /en-GB|en-US/i.test(v.lang));
+      if (deep) u.voice = deep;
+      u.rate = rate;
+      u.pitch = pitch;
+      u.volume = 1;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  if (window.speechSynthesis) speechSynthesis.getVoices();
+
+  let spTimers = [];
+  window.runActivationSplash = function () {
+    spTimers.forEach(t => clearTimeout(t));
+    spTimers = [];
+    const l1 = document.getElementById('ntSp1');
+    const l2 = document.getElementById('ntSp2');
+    l1.classList.remove('in');
+    l2.classList.remove('in');
+    ov.classList.remove('vis');
+    ov.classList.add('show');
+
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    playBassHit();
+
+    spTimers.push(setTimeout(() => ov.classList.add('vis'), 40));
+    spTimers.push(setTimeout(() => {
+      l1.classList.add('in');
+      speakAnnouncer('NightTap. Brought to you exclusively by Adiyan.', 0.88, 0.70);
+    }, 350));
+    spTimers.push(setTimeout(() => {
+      playBassHit();
+      l2.classList.add('in');
+      speakAnnouncer('And ClearSignal.', 0.90, 0.66);
+    }, 6000));
+    spTimers.push(setTimeout(() => ov.classList.remove('vis'), 10500));
+    spTimers.push(setTimeout(() => ov.classList.remove('show'), 11500));
+  };
+
+  // Trigger splash from ? Help search: NT-PRO/V2-2026/ANIMATIONOPENINGPLAY
+  const origFaq = window.onFaqInput;
+  window.onFaqInput = function (val) {
+    if (String(val || '').trim().toUpperCase() === 'NT-PRO/V2-2026/ANIMATIONOPENINGPLAY') {
+      const sup = document.getElementById('scrSupport');
+      if (sup) sup.classList.add('hidden');
+      if (typeof S !== 'undefined') {
+        S.trusted = true;
+        S.hardware = S.hardware || 'NightTap Ring';
+        if (!S.user) {
+          S.user = { email: 'preview@nighttap.co.uk', username: 'Adiyan', firstName: 'Adiyan', maskedPhone: '•••• 0123' };
+        }
+        if (typeof saveState === 'function') saveState();
+      }
+      if (typeof route === 'function') route();
+      window.runActivationSplash();
+      return;
+    }
+    if (typeof origFaq === 'function') origFaq.apply(this, arguments);
+  };
+
+  function initBatch3() {
+    wireUnsavedGuard();
+    ['pre', 'med', 'setup'].forEach(captureTabSnapshot);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initBatch3);
+  } else {
+    initBatch3();
+  }
+})();
+</script>
+<script>
+// === BATCH 4 (UPDATE 7): Capture-Phase Demo Sign-In Bypass + First Sign-In Splash ===
+(function () {
+  const DEMO_EMAIL = 'demo-run/nt-pro/v2-2026@nighttap.co.uk';
+  const DEMO_PASS = 'NT-PRO/V2-2026/Presentation';
+  const DEMO_CODE = 'NT-PRO/V2-2026/BypassDemo-email';
+
+  function unlockDemoPresentation() {
+    const phone = (document.getElementById('authPhone')?.value || '').trim() || '07700 900000';
+    const userVal = (document.getElementById('authUser')?.value || '').trim() || 'NT-DEMO/-1';
+    const nameVal = (document.getElementById('authName')?.value || '').trim() || 'Demo';
+
+    if (typeof S !== 'undefined') {
+      S.trusted = true;
+      S.activated = true;
+      S.verified = true;
+      S.hardware = S.hardware || 'NightTap Ring';
+      S.user = {
+        email: DEMO_EMAIL,
+        username: userVal,
+        firstName: nameVal,
+        phone: phone,
+        maskedPhone: '•••• ' + phone.slice(-4),
+        isDemoBypass: true
+      };
+      if (typeof saveState === 'function') saveState();
+      if (typeof render === 'function') render();
+    }
+
+    ['scrGate', 'scrSupport', 'scrDemoIntro', 'scrLostFound', 'scrActivate', 'scrAuth'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    });
+    const app = document.getElementById('scrApp');
+    if (app) app.classList.remove('hidden');
+
+    if (typeof route === 'function') {
+      try { route(); } catch (e) {}
+      if (app) app.classList.remove('hidden');
+    }
+
+    if (typeof toast === 'function') toast('✓ Demo Account Verified & Linked');
+    if (typeof window.runActivationSplash === 'function') window.runActivationSplash();
+  }
+
+    // Intercept clicks in capture phase (true) BEFORE original 6-digit validation runs
+  document.addEventListener('click', function (e) {
+    const btn = e.target && e.target.closest('button');
+    if (!btn) return;
+
+    const onclickStr = btn.getAttribute('onclick') || '';
+    const email = (document.getElementById('authEmail')?.value || '').trim().toLowerCase();
+    const pass = (document.getElementById('authPass')?.value || '').trim();
+    const backup = (document.getElementById('authBackupCode')?.value || '').trim();
+
+    // 1. Intercept "Send Code" button
+    if (onclickStr.includes('sendVerifyCode') && email === DEMO_EMAIL) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const row = document.getElementById('verifyCodeRow');
+      const inp = document.getElementById('authCode');
+      const hint = document.getElementById('verifyHint');
+      if (row) row.classList.remove('hidden');
+      if (inp) {
+        inp.removeAttribute('maxlength');
+        inp.value = DEMO_CODE;
+      }
+      if (hint) hint.textContent = '✓ Demo bypass verification applied';
+      if (typeof toast === 'function') toast('✓ Demo verification bypass ready');
+      return;
+    }
+
+    // 2. Intercept "Verify & Link Wearable" button
+    if (onclickStr.includes('completeSignIn') && email === DEMO_EMAIL && (pass === DEMO_PASS || backup === DEMO_PASS)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      unlockDemoPresentation();
+    }
+  }, true);
+
+  // Also trigger ClearSignal splash once after normal real user sign-in
+  const origComplete = window.completeSignIn;
+  if (typeof origComplete === 'function' && !origComplete._ntSplashWrap) {
+    window.completeSignIn = async function () {
+      const wasTrusted = !!(typeof S !== 'undefined' && S.trusted && S.user);
+      await origComplete.apply(this, arguments);
+      if (!wasTrusted && typeof S !== 'undefined' && S.trusted && S.user) {
+        if (typeof window.runActivationSplash === 'function') window.runActivationSplash();
+      }
+    };
+    window.completeSignIn._ntSplashWrap = true;
+  }
+})();
+</script>
