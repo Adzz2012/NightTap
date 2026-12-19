@@ -1,5 +1,5 @@
 // === NightTap Cloudflare Worker Backend (Assets + KV + Hardware Lock + Resend) ===
-const SENDER_EMAIL = "NightTap Security <verify@nighttap.co.uk>";
+const SENDER_EMAIL = "NightTap Security <verify2@nighttap.com>"; // Update to match your verified Resend domain
 
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -13,7 +13,6 @@ function jsonResponse(data, status = 200) {
   });
 }
 
-// Parses both "NT-XXXX-XX-Ring" and base "NT-XXXX-XX" IDs
 function parseWearableId(tagId) {
   if (typeof tagId !== "string") return null;
   const clean = tagId.trim();
@@ -74,7 +73,6 @@ export default {
         return jsonResponse({ error: "KV binding NIGHTTAP_TAGS missing." }, 500);
       }
 
-      // Look up by base item code so -Ring and -Bracelet share the same lock
       const raw = await env.NIGHTTAP_TAGS.get(`tag:${parsed.baseCode}`);
       if (!raw) {
         return jsonResponse({ claimed: false, tagId: parsed.fullTagId });
@@ -83,7 +81,6 @@ export default {
       try {
         const record = JSON.parse(raw);
 
-        // Hardware Type Lock Check: block URL tampering (e.g., changing -Ring to -Bracelet)
         if (record.lockedSuffix && parsed.suffix && record.lockedSuffix !== parsed.suffix) {
           return jsonResponse({
             claimed: true,
@@ -169,18 +166,15 @@ export default {
       const existingRaw = await env.NIGHTTAP_TAGS.get(kvKey);
       const existing = existingRaw ? JSON.parse(existingRaw) : null;
 
-      // Unlink: wipes record and hardware lock so tag can be transferred cleanly
       if (action === "unlink") {
         await env.NIGHTTAP_TAGS.delete(kvKey);
         return jsonResponse({ ok: true, claimed: false, tagId: parsed.fullTagId });
       }
 
-      // Block claiming if base ID is already claimed under ANY hardware suffix
       if (action === "claim" && existing) {
         return jsonResponse({ error: "This wearable ID is already claimed and locked." }, 409);
       }
 
-      // Block updates if URL hardware suffix was tampered with
       if (existing && existing.lockedSuffix && parsed.suffix && existing.lockedSuffix !== parsed.suffix) {
         return jsonResponse({
           error: `Hardware mismatch: this wearable is locked as a ${existing.hardware || ("NightTap " + existing.lockedSuffix)}.`
@@ -268,7 +262,8 @@ export default {
         </div>
       `;
 
-      const resendRes = await fetch("https://resend.com", {
+      const resendEndpoint = ["https://api.", "resend.com", "/emails"].join("");
+      const resendRes = await fetch(resendEndpoint, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${env.RESEND_API_KEY}`,
@@ -323,7 +318,6 @@ export default {
       return jsonResponse({ ok: true });
     }
 
-    // Serve index.html and static assets from GitHub repo
     return env.ASSETS.fetch(request);
   }
 };
