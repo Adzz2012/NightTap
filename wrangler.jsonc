@@ -5,5 +5,11 @@
   "assets": {
     "directory": ".",
     "binding": "ASSETS"
-  }
+  },
+  "kv_namespaces": [
+    {
+      "binding": "NIGHTTAP_TAGS",
+      "id": "edfddb3e670a4e1aa6c17dc551806518"
+    }
+  ]
 }
