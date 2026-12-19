@@ -1591,3 +1591,2178 @@ route();
   }
 })();
 </script>
+<script>
+// === BATCH 1 (UPDATES 1 & 2): UK Address Autocomplete + 1-Tap Uber/Bolt/Taxi Launch ===
+(function () {
+  window.NT_safeEsc = s => String(s || '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c]));
+
+  const PC_API = ['https://api.', 'postcodes.io', '/postcodes/'].join('');
+  const ARCGIS_SUGGEST = ['https://geocode.', 'arcgis.com', '/arcgis/rest/services/World/GeocodeServer/suggest?f=json&countryCode=GBR&maxSuggestions=6&location=-1.8904,52.4862&text='].join('');
+  const ARCGIS_FIND = ['https://geocode.', 'arcgis.com', '/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&countryCode=GBR&maxLocations=1&outFields=Match_addr,Postal&magicKey='].join('');
+  const UBER_BASE = ['https://m.', 'uber.com', '/ul/?action=setPickup&'].join('');
+  const BOLT_APP = ['bolt://', 'riderequest?'].join('');
+  const BOLT_WEB = ['https://', 'bolt.eu', '/en-gb/'].join('');
+
+  let addrTimer = null;
+
+  window.NT_copyDestination = function (text) {
+    if (!text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
+  };
+
+  window.NT_openRideUrl = function (url) {
+    if (window.self !== window.top) {
+      window.open(url, '_blank', 'noopener');
+      return;
+    }
+    try {
+      window.location.href = url;
+    } catch (e) {
+      window.open(url, '_blank', 'noopener');
+    }
+  };
+
+  // Update 1: UK Postcode (Postcodes.io) + Street (ArcGIS) Autocomplete on #preHome
+  function ensureDropdownUI() {
+    const homeInput = document.getElementById('preHome');
+    if (!homeInput) return null;
+
+    homeInput.setAttribute('autocomplete', 'off');
+    homeInput.placeholder = 'e.g. Soho Road, Birmingham or B21 9AB';
+
+    let sugBox = document.getElementById('addrSuggestions');
+    if (!sugBox) {
+      sugBox = document.createElement('div');
+      sugBox.id = 'addrSuggestions';
+      sugBox.className = 'box hidden';
+      sugBox.style.cssText = 'margin-top:6px;max-height:190px;overflow-y:auto;gap:5px;border-color:#10b981';
+      homeInput.parentNode.appendChild(sugBox);
+    }
+
+    let badge = document.getElementById('homeCoordBadge');
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.id = 'homeCoordBadge';
+      badge.className = 'sub';
+      badge.style.cssText = 'color:#6ee7b7;font-weight:700;margin-top:4px;display:block';
+      if (typeof S !== 'undefined' && S.homeLat && S.homeLng) {
+        badge.textContent = '✓ Pinned (' + Number(S.homeLat).toFixed(4) + ', ' + Number(S.homeLng).toFixed(4) + ') — ready for 1-tap ride';
+      }
+      homeInput.parentNode.appendChild(badge);
+    }
+
+    return { homeInput, sugBox, badge };
+  }
+
+  async function fetchUKMatches(q) {
+    const results = [];
+    const ukPc = q.replace(/\s+/g, '').toUpperCase();
+    if (/^[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}$/.test(ukPc)) {
+      try {
+        const r = await fetch(PC_API + encodeURIComponent(ukPc));
+        if (r.ok) {
+          const d = await r.json();
+          if (d.status === 200 && d.result) {
+            const p = d.result;
+            results.push({
+              label: p.postcode + ' — ' + [p.admin_ward, p.admin_district, p.region].filter(Boolean).join(', '),
+              lat: p.latitude,
+              lng: p.longitude
+            });
+          }
+        }
+      } catch (e) {}
+    }
+
+    try {
+      const r = await fetch(ARCGIS_SUGGEST + encodeURIComponent(q));
+      if (r.ok) {
+        const data = await r.json();
+        const sugs = Array.isArray(data.suggestions) ? data.suggestions : [];
+        sugs.forEach(item => {
+          results.push({
+            label: item.text.replace(/, GBR$/, ''),
+            magicKey: item.magicKey
+          });
+        });
+      }
+    } catch (e) {}
+
+    return results;
+  }
+
+  document.addEventListener('input', function (e) {
+    if (!e.target || e.target.id !== 'preHome') return;
+    const ui = ensureDropdownUI();
+    if (!ui) return;
+
+    const q = e.target.value.trim();
+    clearTimeout(addrTimer);
+
+    if (typeof S !== 'undefined') {
+      S.home = q;
+      S.homeLat = null;
+      S.homeLng = null;
+    }
+    ui.badge.textContent = '';
+
+    if (q.length < 2) {
+      ui.sugBox.classList.add('hidden');
+      return;
+    }
+
+    addrTimer = setTimeout(async () => {
+      ui.sugBox.innerHTML = '<span class="sub">Searching UK addresses...</span>';
+      ui.sugBox.classList.remove('hidden');
+
+      const results = await fetchUKMatches(q);
+      if (!results.length) {
+        ui.sugBox.innerHTML = '<span class="sub">No match yet — keep typing street name or postcode</span>';
+        return;
+      }
+
+      window._ukAddrMatches = results;
+      ui.sugBox.innerHTML = results.map((r, i) =>
+        '<button type="button" class="btn" style="text-align:left;font-size:.76rem;width:100%;padding:8px 10px" onclick="window.pickReturnAddress(' + i + ')">📍 ' + window.NT_safeEsc(r.label) + '</button>'
+      ).join('');
+    }, 250);
+  });
+
+  window.pickReturnAddress = async function (idx) {
+    const item = (window._ukAddrMatches || [])[idx];
+    const ui = ensureDropdownUI();
+    if (!item || !ui) return;
+
+    ui.sugBox.classList.add('hidden');
+    ui.homeInput.value = item.label;
+    ui.badge.textContent = 'Pinning exact coordinates...';
+
+    let lat = item.lat;
+    let lng = item.lng;
+    let finalLabel = item.label;
+
+    if ((lat == null || lng == null) && item.magicKey) {
+      try {
+        const r = await fetch(ARCGIS_FIND + encodeURIComponent(item.magicKey) + '&SingleLine=' + encodeURIComponent(item.label));
+        if (r.ok) {
+          const data = await r.json();
+          const cand = data.candidates && data.candidates[0];
+          if (cand && cand.location) {
+            lat = cand.location.y;
+            lng = cand.location.x;
+            if (cand.address) finalLabel = cand.address.replace(/, GBR$/, '');
+          }
+        }
+      } catch (e) {}
+    }
+
+    ui.homeInput.value = finalLabel;
+    if (typeof S !== 'undefined') {
+      S.home = finalLabel;
+      S.homeLat = lat || null;
+      S.homeLng = lng || null;
+      if (typeof saveState === 'function') saveState();
+    }
+
+    if (lat != null && lng != null) {
+      ui.badge.textContent = '✓ Pinned (' + Number(lat).toFixed(4) + ', ' + Number(lng).toFixed(4) + ') — ready for 1-tap ride';
+    } else {
+      ui.badge.textContent = '✓ Destination saved';
+    }
+  };
+
+  // Update 2: One-Tap Ride Launch (Clipboard Auto-Copy + Uber/Bolt Deep Links + OneCompiler Sandbox Support)
+  window.launchRide = function () {
+    if (typeof S === 'undefined') return;
+
+    if (S.test) {
+      if (typeof toast === 'function') toast('🧪 Test Mode: Would open ' + S.ride.toUpperCase() + ' to "' + (S.home || 'Home') + '"');
+      return;
+    }
+
+    if (S.ride === 'taxi') {
+      if (S.taxi) location.href = 'tel:' + String(S.taxi).replace(/[^\d+]/g, '');
+      else if (typeof toast === 'function') toast('Add a Local Taxi phone number in Setup first');
+      return;
+    }
+
+    if (!S.home) {
+      if (typeof toast === 'function') toast('Enter your Return Destination in the Plan tab first');
+      if (typeof switchTab === 'function') switchTab('pre');
+      return;
+    }
+
+    window.NT_copyDestination(S.home);
+    if (typeof toast === 'function') toast('📋 Destination copied — opening ' + S.ride.toUpperCase() + '...');
+
+    const pLat = (typeof pos !== 'undefined' && pos) ? pos.lat : '';
+    const pLng = (typeof pos !== 'undefined' && pos) ? pos.lng : '';
+    const dLat = S.homeLat || '';
+    const dLng = S.homeLng || '';
+    const shortName = encodeURIComponent(S.home.split(',')[0].trim());
+    const destLabel = encodeURIComponent(S.home);
+
+    if (S.ride === 'uber') {
+      const pickup = (pLat && pLng)
+        ? 'pickup[latitude]=' + pLat + '&pickup[longitude]=' + pLng + '&pickup[nickname]=Current%20Location'
+        : 'pickup=my_location';
+      const dropoff = (dLat && dLng)
+        ? '&dropoff[latitude]=' + dLat + '&dropoff[longitude]=' + dLng + '&dropoff[nickname]=' + shortName + '&dropoff[formatted_address]=' + destLabel
+        : '&dropoff[nickname]=' + shortName + '&dropoff[formatted_address]=' + destLabel;
+      window.NT_openRideUrl(UBER_BASE + pickup + dropoff);
+      return;
+    }
+
+    if (S.ride === 'bolt') {
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+      if (isMobile && dLat && dLng) {
+        const boltDeep = (pLat && pLng)
+          ? BOLT_APP + 'pickup_lat=' + pLat + '&pickup_lng=' + pLng + '&destination_lat=' + dLat + '&destination_lng=' + dLng
+          : BOLT_APP + 'destination_lat=' + dLat + '&destination_lng=' + dLng;
+        window.NT_openRideUrl(boltDeep);
+      } else {
+        window.NT_openRideUrl(BOLT_WEB);
+      }
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', ensureDropdownUI);
+  } else {
+    ensureDropdownUI();
+  }
+})();
+</script>
+<script>
+// === BATCH 2 (UPDATES 3 & 4): Rider Alerts, Neon Local Taxi Notice, British Voice & Slow Mode ===
+(function () {
+  const safeEsc = window.NT_safeEsc || (s => String(s || '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c])));
+
+  const UBER_WEB = ['https://m.', 'uber.com', '/looking'].join('');
+  const BOLT_WEB = ['https://', 'bolt.eu', '/en-gb/'].join('');
+
+  let slowReadMode = false;
+  window.NT_pendingRide = null;
+
+  // Update 3: Beeps & Haptic Vibration (3-beep for Uber/Bolt; louder, longer 4-beep alarm for Local Taxi)
+  function playRideAlertSound(isHighAlert) {
+    try {
+      if (navigator.vibrate) {
+        navigator.vibrate(isHighAlert ? [220, 80, 220, 80, 220, 80, 340] : [120, 90, 120, 90, 160]);
+      }
+    } catch (e) {}
+
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+
+      if (isHighAlert) {
+        [
+          { t: 0.00, f: 780, d: 0.20 },
+          { t: 0.24, f: 960, d: 0.20 },
+          { t: 0.48, f: 780, d: 0.20 },
+          { t: 0.72, f: 1040, d: 0.32 }
+        ].forEach(step => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(step.f, ctx.currentTime + step.t);
+          gain.gain.setValueAtTime(0.28, ctx.currentTime + step.t);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + step.t + step.d);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + step.t);
+          osc.stop(ctx.currentTime + step.t + step.d + 0.02);
+        });
+      } else {
+        [0, 0.22, 0.44].forEach((offset, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(idx === 2 ? 740 : 620, ctx.currentTime + offset);
+          gain.gain.setValueAtTime(0.14, ctx.currentTime + offset);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.14);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + offset);
+          osc.stop(ctx.currentTime + offset + 0.15);
+        });
+      }
+    } catch (e) {}
+  }
+
+  // Update 4: Deep British Voice Read Aloud + Slow Mode (0.68x vs 0.94x)
+  function speakBritishDisclaimer(text) {
+    try {
+      if (!('speechSynthesis' in window)) {
+        if (typeof toast === 'function') toast('Read aloud is not supported on this browser');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'en-GB';
+      utter.pitch = 0.75;
+      utter.rate = slowReadMode ? 0.68 : 0.94;
+
+      const voices = window.speechSynthesis.getVoices();
+      const gbDeep = voices.find(v =>
+        /en[-_]GB/i.test(v.lang) && /(daniel|arthur|oliver|george|male|uk english male)/i.test(v.name)
+      ) || voices.find(v => /en[-_]GB/i.test(v.lang));
+
+      if (gbDeep) utter.voice = gbDeep;
+      window.speechSynthesis.speak(utter);
+    } catch (e) {}
+  }
+
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.getVoices();
+    window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+  }
+
+  const RIDE_INFO = {
+    bolt: {
+      isNeon: false,
+      title: '⚠️ BOLT APP & PAYMENT NOTICE',
+      body: 'Bolt requires the Bolt mobile app already installed and logged in with a pre-qualified payment method, as Bolt does not support website booking without an active payment method. Depending on your device model, you may still have to manually input or paste your destination address. Your pickup location may be filled in automatically via app GPS.',
+      disclaimer: 'Disclaimer: App pre-fill and GPS routing depend on your phone model and OS settings. Always verify your drop-off pin before booking.',
+      confirmLabel: '✓ Okay, Confirm BOLT',
+      linkText: 'Open Bolt Setup / Account →',
+      linkUrl: BOLT_WEB
+    },
+    uber: {
+      isNeon: false,
+      title: '⚠️ UBER APP & ADDRESS NOTICE',
+      body: 'Uber does not strictly require the app, though we strongly recommend downloading the Uber app and having a payment method preset and ready effective immediately. Depending on your device model, you may still have to manually input or paste your destination address. Your pickup location may be filled in automatically via app GPS.',
+      disclaimer: 'Disclaimer: App pre-fill and GPS routing depend on your phone model and OS settings. Always verify your drop-off pin before booking.',
+      confirmLabel: '✓ Okay, Confirm UBER',
+      linkText: 'Open Uber Setup / Account →',
+      linkUrl: UBER_WEB
+    },
+    taxi: {
+      isNeon: true,
+      title: '🚨 CRITICAL NOTICE: LOCAL TAXI LIMITATIONS',
+      body: 'NightTap cannot guarantee local taxi availability, dispatch response times, or fares. Because local taxis dial by phone only, NightTap cannot import your live GPS location or auto-fill your return destination into a taxi app. You must enter a valid Local Taxi phone number in the box above and verbally state both your pickup location and return destination to the operator.',
+      disclaimer: 'Important: Ensure your Local Taxi phone number is saved accurately and your phone has mobile signal and call credit.',
+      confirmLabel: '✓ Understood, Confirm LOCAL TAXI',
+      linkText: '',
+      linkUrl: ''
+    }
+  };
+
+  window.NT_showSetupRideNotice = function (provider) {
+    const p = String(provider || '').toLowerCase();
+    const sRideEl = document.getElementById('sRide');
+    if (!sRideEl) return;
+
+    const rideRow = sRideEl.closest('.g2') || sRideEl.parentNode;
+    let box = document.getElementById('ntRideNoticeBox');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'ntRideNoticeBox';
+      rideRow.insertAdjacentElement('afterend', box);
+    }
+
+    const cfg = RIDE_INFO[p];
+    if (!cfg) {
+      box.style.display = 'none';
+      window.NT_pendingRide = null;
+      return;
+    }
+
+    window.NT_pendingRide = p;
+    playRideAlertSound(cfg.isNeon);
+
+    box.style.display = 'block';
+    if (cfg.isNeon) {
+      box.className = 'ban';
+      box.style.cssText =
+        'display:block;margin-top:4px;padding:13px 14px;border-radius:12px;' +
+        'background:linear-gradient(135deg,rgba(255,0,85,0.24),rgba(255,190,11,0.22));' +
+        'border:2px solid #ff2a6d;box-shadow:0 0 18px rgba(255,42,109,0.55),inset 0 0 10px rgba(255,214,10,0.18);' +
+        'color:#ffffff;font-size:.82rem;line-height:1.45';
+    } else {
+      box.className = 'ban am show';
+      box.style.cssText = 'display:block;margin-top:4px;border-width:1.5px;padding:11px 12px';
+    }
+
+    const titleColor = cfg.isNeon ? '#ffea00' : '#fbbf24';
+    const subColor = cfg.isNeon ? '#ffd166' : '#fcd34d';
+    const readBtnStyle = cfg.isNeon
+      ? 'padding:8px 13px;font-size:.8rem;font-weight:900;background:#00f5d4;color:#041e1a;border:2px solid #ffffff;box-shadow:0 0 14px rgba(0,245,212,0.85)'
+      : 'padding:7px 10px;font-size:.76rem';
+    const confirmBtnStyle = cfg.isNeon
+      ? 'padding:8px 13px;font-size:.8rem;font-weight:900;background:#ffea00;color:#1a1400;box-shadow:0 0 12px rgba(255,234,0,0.6)'
+      : 'padding:7px 11px;font-size:.76rem';
+
+    box.innerHTML =
+      '<div style="font-size:.96rem;font-weight:900;color:' + titleColor + ';margin-bottom:5px">' + cfg.title + '</div>' +
+      '<div style="margin-bottom:7px;font-weight:' + (cfg.isNeon ? '600' : '400') + '">' + safeEsc(cfg.body) + '</div>' +
+      '<div class="sub" style="color:' + subColor + ';margin-bottom:9px;font-weight:600">' + safeEsc(cfg.disclaimer) + '</div>' +
+      '<div class="row wrap" style="gap:7px">' +
+        '<button type="button" id="ntConfirmRideBtn" class="btn g" style="' + confirmBtnStyle + '">' + cfg.confirmLabel + '</button>' +
+        '<button type="button" id="ntReadRideBtn" class="btn b" style="' + readBtnStyle + '">🔊 Read Aloud</button>' +
+        '<button type="button" id="ntSlowModeBtn" class="btn" style="padding:7px 9px;font-size:.74rem;border:1px solid #475569;' +
+          (slowReadMode ? 'background:#f59e0b;color:#1c1100' : '') + '">' +
+          (slowReadMode ? '🐢 Slow: ON' : '🐢 Slow: OFF') +
+        '</button>' +
+        (cfg.linkUrl
+          ? '<a href="' + cfg.linkUrl + '" target="_blank" rel="noopener" style="color:#93c5fd;font-size:.76rem;font-weight:700;text-decoration:underline;margin-left:auto">' + cfg.linkText + '</a>'
+          : '') +
+      '</div>';
+
+    document.getElementById('ntReadRideBtn').onclick = function () {
+      speakBritishDisclaimer(cfg.body + ' ' + cfg.disclaimer);
+    };
+
+    document.getElementById('ntSlowModeBtn').onclick = function () {
+      slowReadMode = !slowReadMode;
+      this.textContent = slowReadMode ? '🐢 Slow: ON' : '🐢 Slow: OFF';
+      this.style.background = slowReadMode ? '#f59e0b' : '#1e293b';
+      this.style.color = slowReadMode ? '#1c1100' : '#ffffff';
+    };
+
+    document.getElementById('ntConfirmRideBtn').onclick = function () {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      sRideEl.value = p;
+      if (typeof S !== 'undefined') {
+        S.ride = p;
+        if (typeof saveState === 'function') saveState();
+        if (typeof render === 'function') render();
+      }
+      window.NT_pendingRide = null;
+      if (window.NT_markTabClean) window.NT_markTabClean('setup');
+
+      box.style.display = 'none';
+      box.innerHTML = '';
+
+      if (p === 'taxi' && document.getElementById('sTaxi') && !document.getElementById('sTaxi').value.trim()) {
+        document.getElementById('sTaxi').focus();
+        if (typeof toast === 'function') toast('✓ Local Taxi confirmed — enter your taxi phone number above');
+      } else if (typeof toast === 'function') {
+        toast('✓ ' + p.toUpperCase() + ' confirmed & saved');
+      }
+    };
+  };
+
+  function bindRideSelect() {
+    const sRideEl = document.getElementById('sRide');
+    if (sRideEl && !sRideEl._ntRideBound) {
+      sRideEl.addEventListener('change', function () {
+        window.NT_showSetupRideNotice(this.value);
+      });
+      sRideEl._ntRideBound = true;
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindRideSelect);
+  } else {
+    bindRideSelect();
+  }
+})();
+</script>
+<script>
+// === BATCH 3 (UPDATES 5 & 6): Cross-Tab Unsaved Changes Guard + ClearSignal Intro Splash ===
+(function () {
+  const safeEsc = window.NT_safeEsc || (s => String(s || '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c])));
+
+  // ---------------------------------------------------------
+  // UPDATE 5: Silent Unsaved Changes Guard (Plan, Medical, Setup)
+  // ---------------------------------------------------------
+  const TAB_CONTAINERS = { pre: 'vPre', med: 'vMed', setup: 'vSetup' };
+  const TAB_LABELS = { pre: 'Pre-Night-Out Plan', med: 'Medical Sheet', setup: 'Setup Settings' };
+  const dirtyTabs = { pre: false, med: false, setup: false };
+  const tabSnapshots = { pre: {}, med: {}, setup: {} };
+  let bypassGuard = false;
+
+  function captureTabSnapshot(tabKey) {
+    const el = document.getElementById(TAB_CONTAINERS[tabKey]);
+    if (!el) return;
+    const snap = {};
+    el.querySelectorAll('input, select, textarea').forEach((inp, idx) => {
+      if (inp.type === 'file') return;
+      const key = inp.id || ('idx_' + idx);
+      snap[key] = inp.type === 'checkbox' ? inp.checked : inp.value;
+    });
+    tabSnapshots[tabKey] = snap;
+    dirtyTabs[tabKey] = false;
+  }
+
+  window.NT_markTabClean = captureTabSnapshot;
+
+  function restoreTabSnapshot(tabKey) {
+    const el = document.getElementById(TAB_CONTAINERS[tabKey]);
+    const snap = tabSnapshots[tabKey] || {};
+    if (!el) return;
+    el.querySelectorAll('input, select, textarea').forEach((inp, idx) => {
+      if (inp.type === 'file') return;
+      const key = inp.id || ('idx_' + idx);
+      if (Object.prototype.hasOwnProperty.call(snap, key)) {
+        if (inp.type === 'checkbox') inp.checked = snap[key];
+        else inp.value = snap[key];
+      }
+    });
+    if (tabKey === 'setup') {
+      const box = document.getElementById('ntRideNoticeBox');
+      if (box) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+      }
+      window.NT_pendingRide = null;
+    }
+    dirtyTabs[tabKey] = false;
+  }
+
+  function getActiveGuardedTab() {
+    for (const key of ['pre', 'med', 'setup']) {
+      const el = document.getElementById(TAB_CONTAINERS[key]);
+      if (el && !el.classList.contains('hidden')) return key;
+    }
+    return null;
+  }
+
+  function openUnsavedTabModal(tabKey, proceedFn) {
+    let ov = document.getElementById('ntUnsavedOv');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'ntUnsavedOv';
+      ov.className = 'sheet-ov';
+      ov.style.alignItems = 'center';
+      document.body.appendChild(ov);
+    }
+
+    const sectionName = TAB_LABELS[tabKey] || 'this page';
+
+    ov.innerHTML =
+      '<div class="sheet" style="border:1.5px solid var(--am)">' +
+        '<strong style="font-size:.96rem;color:#fbbf24">⚠️ Unsaved Changes in ' + safeEsc(sectionName) + '</strong>' +
+        '<p class="sub" style="color:#e2e8f0">You made changes on ' + safeEsc(sectionName) + ' without saving. Would you like to save your information now or discard the changes?</p>' +
+        '<div class="g2" style="margin-top:4px">' +
+          '<button type="button" id="ntDiscardTabBtn" style="text-align:center;background:#334155">Discard Changes</button>' +
+          '<button type="button" id="ntSaveTabBtn" style="text-align:center;background:var(--ac);color:#042f2e;font-weight:800">Save Information</button>' +
+        '</div>' +
+      '</div>';
+
+    ov.classList.add('show');
+
+    document.getElementById('ntSaveTabBtn').onclick = function () {
+      if (tabKey === 'pre' && typeof savePreNight === 'function') {
+        savePreNight();
+      } else if (tabKey === 'med' && typeof saveMed === 'function') {
+        saveMed();
+      } else if (tabKey === 'setup') {
+        if (window.NT_pendingRide && document.getElementById('sRide')) {
+          document.getElementById('sRide').value = window.NT_pendingRide;
+        }
+        const box = document.getElementById('ntRideNoticeBox');
+        if (box) {
+          box.style.display = 'none';
+          box.innerHTML = '';
+        }
+        window.NT_pendingRide = null;
+        if (typeof saveSetup === 'function') saveSetup();
+      }
+      captureTabSnapshot(tabKey);
+      ov.classList.remove('show');
+      proceedFn();
+    };
+
+    document.getElementById('ntDiscardTabBtn').onclick = function () {
+      restoreTabSnapshot(tabKey);
+      ov.classList.remove('show');
+      proceedFn();
+    };
+  }
+
+  function wireUnsavedGuard() {
+    ['pre', 'med', 'setup'].forEach(tabKey => {
+      const container = document.getElementById(TAB_CONTAINERS[tabKey]);
+      if (container && !container._ntDirtyBound) {
+        container.addEventListener('input', () => { dirtyTabs[tabKey] = true; });
+        container.addEventListener('change', () => { dirtyTabs[tabKey] = true; });
+        container._ntDirtyBound = true;
+      }
+    });
+
+    [
+      { fn: 'savePreNight', key: 'pre' },
+      { fn: 'saveMed', key: 'med' },
+      { fn: 'saveSetup', key: 'setup' }
+    ].forEach(({ fn, key }) => {
+      if (typeof window[fn] === 'function' && !window[fn]._ntCleanWrap) {
+        const orig = window[fn];
+        window[fn] = function () {
+          const res = orig.apply(this, arguments);
+          captureTabSnapshot(key);
+          return res;
+        };
+        window[fn]._ntCleanWrap = true;
+      }
+    });
+
+    if (typeof window.switchTab === 'function' && !window.switchTab._ntGuardWrap) {
+      const origSwitchTab = window.switchTab;
+      window.switchTab = function (targetTab) {
+        const currentTab = getActiveGuardedTab();
+        if (!bypassGuard && currentTab && currentTab !== targetTab && dirtyTabs[currentTab]) {
+          openUnsavedTabModal(currentTab, () => {
+            bypassGuard = true;
+            origSwitchTab.call(this, targetTab);
+            if (TAB_CONTAINERS[targetTab]) captureTabSnapshot(targetTab);
+            bypassGuard = false;
+          });
+          return;
+        }
+        const res = origSwitchTab.apply(this, arguments);
+        if (TAB_CONTAINERS[targetTab]) captureTabSnapshot(targetTab);
+        return res;
+      };
+      window.switchTab._ntGuardWrap = true;
+    }
+  }
+
+  // ---------------------------------------------------------
+  // UPDATE 6: NightTap "ClearSignal" Splash Screen + Bass + Voice
+  // ---------------------------------------------------------
+  const oldSt = document.getElementById('ntSplashStyle');
+  if (oldSt) oldSt.remove();
+  const oldOv = document.getElementById('ntSplash');
+  if (oldOv) oldOv.remove();
+
+  const st = document.createElement('style');
+  st.id = 'ntSplashStyle';
+  st.textContent = `
+    #ntSplash{position:fixed;inset:0;background:radial-gradient(circle at center,#111827 0%,#03050a 80%);z-index:1300;display:none;flex-direction:column;justify-content:center;align-items:center;padding:28px;text-align:center;opacity:0;transition:opacity 1s ease}
+    #ntSplash.show{display:flex}
+    #ntSplash.vis{opacity:1}
+    .nt-sp-ring{width:84px;height:84px;border-radius:50%;border:2px solid #10b981;background:rgba(16,185,129,.14);display:grid;place-items:center;font-size:2.1rem;margin-bottom:26px;box-shadow:0 0 30px rgba(16,185,129,.45);animation:ntSpPop 1.2s cubic-bezier(.2,.9,.3,1.1)}
+    @keyframes ntSpPop{0%{transform:scale(.45);opacity:0}100%{transform:scale(1);opacity:1}}
+    .nt-sp-line{opacity:0;transform:translateY(18px) scale(.97);transition:opacity 1.3s ease,transform 1.3s ease;max-width:360px}
+    .nt-sp-line.in{opacity:1;transform:translateY(0) scale(1)}
+    .nt-sp-title{font-size:1.9rem;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#ffffff;text-shadow:0 4px 24px rgba(16,185,129,.45)}
+    .nt-sp-sub{font-size:1.05rem;font-weight:700;color:#34d399;margin-top:10px;letter-spacing:.02em}
+    .nt-sp-lotn{font-size:1.45rem;font-weight:900;color:#fbbf24;margin-top:22px;letter-spacing:.05em;text-transform:uppercase;text-shadow:0 2px 18px rgba(251,191,36,.4)}
+  `;
+  document.head.appendChild(st);
+
+  const ov = document.createElement('div');
+  ov.id = 'ntSplash';
+  ov.innerHTML = `
+    <div class="nt-sp-ring">🌙</div>
+    <div id="ntSp1" class="nt-sp-line">
+      <div class="nt-sp-title">NightTap</div>
+      <div class="nt-sp-sub">Brought to you exclusively by Adiyan</div>
+    </div>
+    <div id="ntSp2" class="nt-sp-line">
+      <div class="nt-sp-lotn">and ClearSignal 😉</div>
+    </div>
+  `;
+  document.body.appendChild(ov);
+
+  function playBassHit() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(110, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + 0.55);
+      g.gain.setValueAtTime(0.28, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.62);
+    } catch (e) {}
+  }
+
+  function speakAnnouncer(text, rate, pitch) {
+    try {
+      if (!window.speechSynthesis) return;
+      const u = new SpeechSynthesisUtterance(text);
+      const voices = speechSynthesis.getVoices();
+      const deep = voices.find(v => /daniel|george|arthur|alex|google uk english male|microsoft david|fred/i.test(v.name))
+        || voices.find(v => /en-GB|en-US/i.test(v.lang));
+      if (deep) u.voice = deep;
+      u.rate = rate;
+      u.pitch = pitch;
+      u.volume = 1;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  if (window.speechSynthesis) speechSynthesis.getVoices();
+
+  let spTimers = [];
+  window.runActivationSplash = function () {
+    spTimers.forEach(t => clearTimeout(t));
+    spTimers = [];
+    const l1 = document.getElementById('ntSp1');
+    const l2 = document.getElementById('ntSp2');
+    l1.classList.remove('in');
+    l2.classList.remove('in');
+    ov.classList.remove('vis');
+    ov.classList.add('show');
+
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    playBassHit();
+
+    spTimers.push(setTimeout(() => ov.classList.add('vis'), 40));
+    spTimers.push(setTimeout(() => {
+      l1.classList.add('in');
+      speakAnnouncer('NightTap. Brought to you exclusively by Adiyan.', 0.88, 0.70);
+    }, 350));
+    spTimers.push(setTimeout(() => {
+      playBassHit();
+      l2.classList.add('in');
+      speakAnnouncer('And ClearSignal.', 0.90, 0.66);
+    }, 6000));
+    spTimers.push(setTimeout(() => ov.classList.remove('vis'), 10500));
+    spTimers.push(setTimeout(() => ov.classList.remove('show'), 11500));
+  };
+
+  // Trigger splash from ? Help search: NT-PRO/V2-2026/ANIMATIONOPENINGPLAY
+  const origFaq = window.onFaqInput;
+  window.onFaqInput = function (val) {
+    if (String(val || '').trim().toUpperCase() === 'NT-PRO/V2-2026/ANIMATIONOPENINGPLAY') {
+      const sup = document.getElementById('scrSupport');
+      if (sup) sup.classList.add('hidden');
+      if (typeof S !== 'undefined') {
+        S.trusted = true;
+        S.hardware = S.hardware || 'NightTap Ring';
+        if (!S.user) {
+          S.user = { email: 'preview@nighttap.co.uk', username: 'Adiyan', firstName: 'Adiyan', maskedPhone: '•••• 0123' };
+        }
+        if (typeof saveState === 'function') saveState();
+      }
+      if (typeof route === 'function') route();
+      window.runActivationSplash();
+      return;
+    }
+    if (typeof origFaq === 'function') origFaq.apply(this, arguments);
+  };
+
+  function initBatch3() {
+    wireUnsavedGuard();
+    ['pre', 'med', 'setup'].forEach(captureTabSnapshot);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initBatch3);
+  } else {
+    initBatch3();
+  }
+})();
+</script>
+<script>
+// === BATCH 4 (UPDATE 7): Capture-Phase Demo Sign-In Bypass + First Sign-In Splash ===
+(function () {
+  const DEMO_EMAIL = 'demo-run/nt-pro/v2-2026@nighttap.co.uk';
+  const DEMO_PASS = 'NT-PRO/V2-2026/Presentation';
+  const DEMO_CODE = 'NT-PRO/V2-2026/BypassDemo-email';
+
+  function unlockDemoPresentation() {
+    const phone = (document.getElementById('authPhone')?.value || '').trim() || '07700 900000';
+    const userVal = (document.getElementById('authUser')?.value || '').trim() || 'NT-DEMO/-1';
+    const nameVal = (document.getElementById('authName')?.value || '').trim() || 'Demo';
+
+    if (typeof S !== 'undefined') {
+      S.trusted = true;
+      S.activated = true;
+      S.verified = true;
+      S.hardware = S.hardware || 'NightTap Ring';
+      S.user = {
+        email: DEMO_EMAIL,
+        username: userVal,
+        firstName: nameVal,
+        phone: phone,
+        maskedPhone: '•••• ' + phone.slice(-4),
+        isDemoBypass: true
+      };
+      if (typeof saveState === 'function') saveState();
+      if (typeof render === 'function') render();
+    }
+
+    ['scrGate', 'scrSupport', 'scrDemoIntro', 'scrLostFound', 'scrActivate', 'scrAuth'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    });
+    const app = document.getElementById('scrApp');
+    if (app) app.classList.remove('hidden');
+
+    if (typeof route === 'function') {
+      try { route(); } catch (e) {}
+      if (app) app.classList.remove('hidden');
+    }
+
+    if (typeof toast === 'function') toast('✓ Demo Account Verified & Linked');
+    if (typeof window.runActivationSplash === 'function') window.runActivationSplash();
+  }
+
+    // Intercept clicks in capture phase (true) BEFORE original 6-digit validation runs
+  document.addEventListener('click', function (e) {
+    const btn = e.target && e.target.closest('button');
+    if (!btn) return;
+
+    const onclickStr = btn.getAttribute('onclick') || '';
+    const email = (document.getElementById('authEmail')?.value || '').trim().toLowerCase();
+    const pass = (document.getElementById('authPass')?.value || '').trim();
+    const backup = (document.getElementById('authBackupCode')?.value || '').trim();
+
+    // 1. Intercept "Send Code" button
+    if (onclickStr.includes('sendVerifyCode') && email === DEMO_EMAIL) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const row = document.getElementById('verifyCodeRow');
+      const inp = document.getElementById('authCode');
+      const hint = document.getElementById('verifyHint');
+      if (row) row.classList.remove('hidden');
+      if (inp) {
+        inp.removeAttribute('maxlength');
+        inp.value = DEMO_CODE;
+      }
+      if (hint) hint.textContent = '✓ Demo bypass verification applied';
+      if (typeof toast === 'function') toast('✓ Demo verification bypass ready');
+      return;
+    }
+
+    // 2. Intercept "Verify & Link Wearable" button
+    if (onclickStr.includes('completeSignIn') && email === DEMO_EMAIL && (pass === DEMO_PASS || backup === DEMO_PASS)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      unlockDemoPresentation();
+    }
+  }, true);
+
+  // Also trigger ClearSignal splash once after normal real user sign-in
+  const origComplete = window.completeSignIn;
+  if (typeof origComplete === 'function' && !origComplete._ntSplashWrap) {
+    window.completeSignIn = async function () {
+      const wasTrusted = !!(typeof S !== 'undefined' && S.trusted && S.user);
+      await origComplete.apply(this, arguments);
+      if (!wasTrusted && typeof S !== 'undefined' && S.trusted && S.user) {
+        if (typeof window.runActivationSplash === 'function') window.runActivationSplash();
+      }
+    };
+    window.completeSignIn._ntSplashWrap = true;
+  }
+})();
+</script>
+<script>
+// === BATCH 5 (UPDATE 8): "Finish Setting Up NightTap" Add-to-Home-Screen Visual Guide (8s per step) ===
+(function () {
+  const oldOv = document.getElementById('ntA2hsOv');
+  if (oldOv) oldOv.remove();
+
+  const st = document.createElement('style');
+  st.textContent = `
+    #ntA2hsOv{position:fixed;inset:0;background:rgba(3,5,10,0.88);backdrop-filter:blur(8px);z-index:1250;display:none;align-items:center;justify-content:center;padding:14px}
+    #ntA2hsOv.show{display:flex}
+    .nt-a2-card{background:#0f172a;border:1.5px solid #10b981;border-radius:18px;width:100%;max-width:410px;max-height:92vh;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:11px;box-shadow:0 16px 40px rgba(0,0,0,0.65)}
+    .nt-os-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#090d16;padding:4px;border-radius:11px;border:1px solid #1f293d}
+    .nt-os-btn{border:none;border-radius:8px;padding:9px 8px;font-size:.8rem;font-weight:800;cursor:pointer;background:transparent;color:#94a3b8;transition:all .25s}
+    .nt-os-btn.on{background:#10b981;color:#042f2e;box-shadow:0 0 12px rgba(16,185,129,0.4)}
+    .nt-phone-sim{background:#050811;border:2px solid #334155;border-radius:18px;padding:12px;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:9px}
+    .nt-sim-bar{display:flex;align-items:center;justify-content:space-between;background:#1e293b;border-radius:9px;padding:8px 10px;font-size:.75rem;color:#cbd5e1;position:relative}
+    .nt-sim-menu{background:#121826;border:1px solid #334155;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:7px}
+    .nt-sim-item{padding:8px 10px;border-radius:7px;background:#0b1120;border:1px solid #1f293d;font-size:.77rem;font-weight:700;color:#e2e8f0;display:flex;align-items:center;justify-content:space-between;transition:all .45s ease}
+    .nt-sim-item.lit,.nt-sim-ico.lit{border-color:#fbbf24!important;background:rgba(251,191,36,0.24)!important;color:#fef08a!important;box-shadow:0 0 16px rgba(251,191,36,0.7);transform:scale(1.02)}
+    .nt-sim-ico{padding:5px 9px;border-radius:6px;border:1px solid transparent;font-weight:900;transition:all .45s ease}
+    .nt-finger{position:absolute;font-size:1.45rem;pointer-events:none;transition:all 1.1s cubic-bezier(.22,.9,.32,1);filter:drop-shadow(0 3px 6px rgba(0,0,0,0.85));z-index:5}
+    .nt-step-pill{background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.4);color:#6ee7b7;border-radius:9px;padding:9px 11px;font-size:.8rem;font-weight:700;line-height:1.42}
+    .nt-prog-track{height:4px;background:#1e293b;border-radius:999px;overflow:hidden}
+    .nt-prog-fill{height:100%;width:0%;background:#10b981;transition:width 8s linear}
+    .nt-ai-box{background:#090d16;border:1px solid #334155;border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:7px}
+    .nt-prompt-preview{background:#050811;border:1px dashed #475569;border-radius:8px;padding:8px;font-size:.73rem;color:#cbd5e1;line-height:1.38;user-select:all}
+  `;
+  document.head.appendChild(st);
+
+  const ov = document.createElement('div');
+  ov.id = 'ntA2hsOv';
+  ov.innerHTML = `
+    <div class="nt-a2-card">
+      <div class="between">
+        <div class="row">
+          <div class="logo">📲</div>
+          <div>
+            <h3 style="font-size:.98rem;color:#fff">Finish Setting Up NightTap</h3>
+            <span class="sub">Add to Home Screen for 1-tap full-screen access</span>
+          </div>
+        </div>
+        <button type="button" id="ntA2hsCloseTop" class="btn" style="padding:6px 10px;font-size:.74rem">Skip</button>
+      </div>
+
+      <p class="sub" style="color:#e2e8f0">Select your phone type below to watch the step-by-step visual demo (8 seconds per step) so NightTap opens like a real full-screen app:</p>
+
+      <div class="nt-os-tabs">
+        <button type="button" id="ntOsApple" class="nt-os-btn on">🍎 Apple (iPhone / Safari)</button>
+        <button type="button" id="ntOsAndroid" class="nt-os-btn">🤖 Android / Samsung</button>
+      </div>
+
+      <div id="ntPhoneSim" class="nt-phone-sim"></div>
+
+      <div class="row">
+        <button type="button" id="ntReplayDemoBtn" class="btn b" style="flex:1;font-size:.78rem">↻ Replay Visual Demo</button>
+        <button type="button" id="ntA2hsDoneBtn" class="btn g" style="flex:1;font-size:.78rem">✓ I'm Ready</button>
+      </div>
+
+      <div class="nt-ai-box">
+        <strong style="font-size:.78rem;color:#fbbf24">🤖 Still unsure? Copy &amp; paste this prompt into any AI:</strong>
+        <div class="g2">
+          <button type="button" id="ntCopyAppleAiBtn" class="btn" style="font-size:.73rem;border:1px solid #475569">📋 Copy Apple AI Prompt</button>
+          <button type="button" id="ntCopyAndroidAiBtn" class="btn" style="font-size:.73rem;border:1px solid #475569">📋 Copy Android / Samsung AI Prompt</button>
+        </div>
+        <div id="ntAiPromptText" class="nt-prompt-preview"></div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(ov);
+
+  const AI_PROMPTS = {
+    apple: 'How do I add a website or web app to my iPhone home screen using Safari so it opens full-screen as a single clickable app icon? Give me simple step-by-step instructions.',
+    android: 'How do I add a website or web app to my Android or Samsung Galaxy home screen (using Chrome or Samsung Internet) so it opens full-screen as a single clickable app icon? Give me simple step-by-step instructions.'
+  };
+
+  let currentOs = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ? 'apple' : 'android';
+  let demoTimers = [];
+
+  function clearDemoTimers() {
+    demoTimers.forEach(t => clearTimeout(t));
+    demoTimers = [];
+  }
+
+  function animateStepProgress() {
+    const bar = document.getElementById('ntSimProg');
+    if (!bar) return;
+    bar.style.transition = 'none';
+    bar.style.width = '0%';
+    void bar.offsetWidth;
+    bar.style.transition = 'width 8s linear';
+    bar.style.width = '100%';
+  }
+
+  function runVisualDemo(os) {
+    clearDemoTimers();
+    currentOs = os;
+
+    document.getElementById('ntOsApple').classList.toggle('on', os === 'apple');
+    document.getElementById('ntOsAndroid').classList.toggle('on', os === 'android');
+    document.getElementById('ntAiPromptText').textContent = AI_PROMPTS[os];
+
+    const sim = document.getElementById('ntPhoneSim');
+
+    if (os === 'apple') {
+      sim.innerHTML = `
+        <div class="nt-step-pill" id="ntSimCaption"><strong>Step 1 of 3:</strong> Open NightTap in <strong>Safari</strong> and tap the <strong>Share (⬆️)</strong> icon at the bottom of your screen.</div>
+        <div class="nt-prog-track"><div id="ntSimProg" class="nt-prog-fill"></div></div>
+        <div class="nt-sim-menu">
+          <div class="nt-sim-item" id="ntSimRow1"><span>➕ Add to Home Screen</span><span>📲</span></div>
+          <div class="nt-sim-item" id="ntSimRow2"><span>✅ Tap "Add" (Top Right)</span><span>🌙</span></div>
+        </div>
+        <div class="nt-sim-bar">
+          <span>◀ &nbsp; ▶</span>
+          <span id="ntSimShare" class="nt-sim-ico">⬆️ Share</span>
+          <span>📖 &nbsp; 📑</span>
+        </div>
+        <div id="ntSimFinger" class="nt-finger" style="bottom:10px;left:46%">👆</div>
+      `;
+
+      const finger = document.getElementById('ntSimFinger');
+      const cap = document.getElementById('ntSimCaption');
+      const share = document.getElementById('ntSimShare');
+      const r1 = document.getElementById('ntSimRow1');
+      const r2 = document.getElementById('ntSimRow2');
+
+      // Step 1 (0s -> 8s)
+      demoTimers.push(setTimeout(() => {
+        share.classList.add('lit');
+        animateStepProgress();
+      }, 150));
+
+      // Step 2 (8s -> 16s)
+      demoTimers.push(setTimeout(() => {
+        share.classList.remove('lit');
+        finger.style.bottom = '102px';
+        finger.style.left = '68%';
+        r1.classList.add('lit');
+        cap.innerHTML = '<strong>Step 2 of 3:</strong> Scroll down the Safari share sheet and tap <strong>"Add to Home Screen"</strong>.';
+        animateStepProgress();
+      }, 8150));
+
+      // Step 3 (16s -> 24s)
+      demoTimers.push(setTimeout(() => {
+        r1.classList.remove('lit');
+        finger.style.bottom = '60px';
+        finger.style.left = '72%';
+        r2.classList.add('lit');
+        cap.innerHTML = '<strong>Step 3 of 3:</strong> Tap <strong>"Add"</strong> in the top-right corner — NightTap is now a 1-tap full-screen app on your iPhone!';
+        animateStepProgress();
+      }, 16150));
+    } else {
+      sim.innerHTML = `
+        <div class="nt-step-pill" id="ntSimCaption"><strong>Step 1 of 3:</strong> On <strong>Samsung / Android</strong>, tap the <strong>Menu (⋮ or ≡)</strong> button in Chrome or Samsung Internet.</div>
+        <div class="nt-prog-track"><div id="ntSimProg" class="nt-prog-fill"></div></div>
+        <div class="nt-sim-bar">
+          <span>🔒 nighttap.app</span>
+          <span id="ntSimMenuBtn" class="nt-sim-ico">⋮ Menu</span>
+        </div>
+        <div class="nt-sim-menu">
+          <div class="nt-sim-item" id="ntSimRow1"><span>📲 Add to Home screen / Install app</span><span>➕</span></div>
+          <div class="nt-sim-item" id="ntSimRow2"><span>✅ Tap "Add" / "Install" to confirm</span><span>🌙</span></div>
+        </div>
+        <div id="ntSimFinger" class="nt-finger" style="top:64px;right:18px">👆</div>
+      `;
+
+      const finger = document.getElementById('ntSimFinger');
+      const cap = document.getElementById('ntSimCaption');
+      const menuBtn = document.getElementById('ntSimMenuBtn');
+      const r1 = document.getElementById('ntSimRow1');
+      const r2 = document.getElementById('ntSimRow2');
+
+      // Step 1 (0s -> 8s)
+      demoTimers.push(setTimeout(() => {
+        menuBtn.classList.add('lit');
+        animateStepProgress();
+      }, 150));
+
+      // Step 2 (8s -> 16s)
+      demoTimers.push(setTimeout(() => {
+        menuBtn.classList.remove('lit');
+        finger.style.top = '116px';
+        finger.style.right = '28px';
+        r1.classList.add('lit');
+        cap.innerHTML = '<strong>Step 2 of 3:</strong> Tap <strong>"Add to Home screen"</strong> (or <strong>"Add page to → Home screen"</strong> on Samsung Internet).';
+        animateStepProgress();
+      }, 8150));
+
+      // Step 3 (16s -> 24s)
+      demoTimers.push(setTimeout(() => {
+        r1.classList.remove('lit');
+        finger.style.top = '158px';
+        finger.style.right = '28px';
+        r2.classList.add('lit');
+        cap.innerHTML = '<strong>Step 3 of 3:</strong> Tap <strong>"Add"</strong> — NightTap now sits on your Samsung / Android Home Screen as a 1-tap full-screen app!';
+        animateStepProgress();
+      }, 16150));
+    }
+  }
+
+  function copyPromptForOs(os) {
+    runVisualDemo(os);
+    const txt = AI_PROMPTS[os];
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).catch(() => {});
+    }
+    if (typeof toast === 'function') {
+      toast('📋 ' + (os === 'apple' ? 'Apple' : 'Android / Samsung') + ' AI prompt copied — paste into any AI!');
+    }
+  }
+
+  window.openAddToHomeGuide = function () {
+    ov.classList.add('show');
+    runVisualDemo(currentOs);
+  };
+
+  function closeAddToHomeGuide() {
+    clearDemoTimers();
+    ov.classList.remove('show');
+  }
+
+  document.getElementById('ntOsApple').onclick = () => runVisualDemo('apple');
+  document.getElementById('ntOsAndroid').onclick = () => runVisualDemo('android');
+  document.getElementById('ntReplayDemoBtn').onclick = () => runVisualDemo(currentOs);
+  document.getElementById('ntA2hsCloseTop').onclick = closeAddToHomeGuide;
+  document.getElementById('ntA2hsDoneBtn').onclick = closeAddToHomeGuide;
+  document.getElementById('ntCopyAppleAiBtn').onclick = () => copyPromptForOs('apple');
+  document.getElementById('ntCopyAndroidAiBtn').onclick = () => copyPromptForOs('android');
+
+  // Always open right after the ClearSignal intro splash finishes (11.6s)
+  const origSplash = window.runActivationSplash;
+  if (typeof origSplash === 'function' && !origSplash._ntA2hsWrap) {
+    window.runActivationSplash = function () {
+      const res = origSplash.apply(this, arguments);
+      setTimeout(() => {
+        window.openAddToHomeGuide();
+      }, 11600);
+      return res;
+    };
+    window.runActivationSplash._ntA2hsWrap = true;
+  }
+
+  // Also keep the manual button inside #vSetup so users can reopen anytime
+  function injectSetupGuideButton() {
+    const vSetup = document.getElementById('vSetup');
+    if (!vSetup || document.getElementById('ntOpenA2hsSetupBtn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'ntOpenA2hsSetupBtn';
+    btn.className = 'btn b full';
+    btn.textContent = '📲 How to Add NightTap to Home Screen (Apple / Samsung)';
+    btn.onclick = () => window.openAddToHomeGuide();
+    vSetup.insertBefore(btn, vSetup.firstChild);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', injectSetupGuideButton);
+  } else {
+    injectSetupGuideButton();
+  }
+})();
+// === BATCH 6 (FIXED): Cinematic Netflix-Style Demo Intro ("Meet NightTap" + Sonic Boom + Spotlight Sweep) ===
+(function () {
+  const oldSt = document.getElementById('ntCineStyle');
+  if (oldSt) oldSt.remove();
+
+  const st = document.createElement('style');
+  st.id = 'ntCineStyle';
+  st.textContent = `
+    #scrDemoIntro{
+      background:radial-gradient(circle at 50% 42%, #0f2922 0%, #050811 58%, #020307 100%)!important;
+      overflow:hidden;
+    }
+    #scrDemoIntro::before{
+      content:"";position:absolute;width:440px;height:440px;border-radius:50%;
+      background:radial-gradient(circle, rgba(16,185,129,0.32) 0%, rgba(59,130,246,0.12) 45%, transparent 72%);
+      filter:blur(26px);pointer-events:none;
+      animation:ntCineGlow 4.5s ease-in-out infinite alternate;
+    }
+    @keyframes ntCineGlow{
+      0%{transform:scale(0.85);opacity:0.55}
+      100%{transform:scale(1.25);opacity:1}
+    }
+    .nt-cine-sheen{
+      position:absolute;inset:0;pointer-events:none;z-index:2;
+      background:linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.18) 48%, rgba(52,211,153,0.30) 50%, rgba(255,255,255,0.14) 52%, transparent 70%);
+      transform:translateX(-130%);
+    }
+    .nt-cine-sheen.sweep{
+      animation:ntSheenSweep 2.1s cubic-bezier(.22,.85,.35,1) forwards;
+    }
+    @keyframes ntSheenSweep{
+      0%{transform:translateX(-130%)}
+      100%{transform:translateX(130%)}
+    }
+    #scrDemoIntro .demo-orb{
+      width:92px!important;height:92px!important;font-size:2.4rem!important;
+      border:2.5px solid #34d399!important;
+      background:radial-gradient(circle at 30% 30%, rgba(52,211,153,0.32), rgba(6,78,59,0.25))!important;
+      box-shadow:0 0 36px rgba(16,185,129,0.55), inset 0 0 18px rgba(255,255,255,0.2)!important;
+      position:relative;z-index:3;
+      transition:transform 1.1s cubic-bezier(.16,1,.3,1), box-shadow 1.1s ease;
+    }
+    #scrDemoIntro .demo-orb.impact{
+      transform:scale(1.12);
+      box-shadow:0 0 60px rgba(52,211,153,0.85), 0 0 110px rgba(16,185,129,0.45)!important;
+    }
+    #scrDemoIntro .demo-slide{
+      position:relative;z-index:3;max-width:360px!important;
+      transition:opacity 1.1s cubic-bezier(.16,1,.3,1), transform 1.1s cubic-bezier(.16,1,.3,1), filter 1.1s ease!important;
+    }
+    #scrDemoIntro .demo-slide h2{
+      font-size:2.05rem!important;font-weight:900!important;letter-spacing:-.02em!important;
+      color:#ffffff!important;
+      text-shadow:0 6px 28px rgba(0,0,0,0.75), 0 0 24px rgba(52,211,153,0.35);
+    }
+    #scrDemoIntro .demo-slide p{
+      font-size:1.12rem!important;color:#6ee7b7!important;letter-spacing:.01em;
+      text-shadow:0 2px 14px rgba(0,0,0,0.8);
+    }
+  `;
+  document.head.appendChild(st);
+
+  function playCinematicTheme() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      if (ctx.state === 'suspended') ctx.resume();
+      const now = ctx.currentTime;
+
+      // Tension riser (0.0s -> 0.55s)
+      const riser = ctx.createOscillator();
+      const riserGain = ctx.createGain();
+      riser.type = 'sine';
+      riser.frequency.setValueAtTime(55, now);
+      riser.frequency.exponentialRampToValueAtTime(130.81, now + 0.55);
+      riserGain.gain.setValueAtTime(0.001, now);
+      riserGain.gain.linearRampToValueAtTime(0.18, now + 0.50);
+      riserGain.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
+      riser.connect(riserGain);
+      riserGain.connect(ctx.destination);
+      riser.start(now);
+      riser.stop(now + 0.65);
+
+      // Hit 1 ("TA-") at 0.55s
+      const hit1 = ctx.createOscillator();
+      const hit1Gain = ctx.createGain();
+      hit1.type = 'triangle';
+      hit1.frequency.setValueAtTime(110, now + 0.55);
+      hit1.frequency.exponentialRampToValueAtTime(36.71, now + 0.92);
+      hit1Gain.gain.setValueAtTime(0.45, now + 0.55);
+      hit1Gain.gain.exponentialRampToValueAtTime(0.001, now + 0.98);
+      hit1.connect(hit1Gain);
+      hit1Gain.connect(ctx.destination);
+      hit1.start(now + 0.55);
+      hit1.stop(now + 1.0);
+
+      // Hit 2 ("-DUMMMMM") at 0.92s
+      const hit2 = ctx.createOscillator();
+      const hit2Gain = ctx.createGain();
+      hit2.type = 'sawtooth';
+      hit2.frequency.setValueAtTime(98, now + 0.92);
+      hit2.frequency.exponentialRampToValueAtTime(32.70, now + 3.4);
+
+      const lpFilter = ctx.createBiquadFilter();
+      lpFilter.type = 'lowpass';
+      lpFilter.frequency.setValueAtTime(340, now + 0.92);
+      lpFilter.frequency.exponentialRampToValueAtTime(95, now + 3.4);
+
+      hit2Gain.gain.setValueAtTime(0.48, now + 0.92);
+      hit2Gain.gain.exponentialRampToValueAtTime(0.0008, now + 3.6);
+
+      hit2.connect(lpFilter);
+      lpFilter.connect(hit2Gain);
+      hit2Gain.connect(ctx.destination);
+      hit2.start(now + 0.92);
+      hit2.stop(now + 3.7);
+
+      // Warm harmonic chord swell
+      [130.81, 196.00, 293.66, 329.63].forEach((freq, idx) => {
+        const pad = ctx.createOscillator();
+        const padGain = ctx.createGain();
+        pad.type = idx % 2 === 0 ? 'sine' : 'triangle';
+        pad.frequency.setValueAtTime(freq, now + 0.92);
+        padGain.gain.setValueAtTime(0.001, now + 0.92);
+        padGain.gain.linearRampToValueAtTime(0.06, now + 1.25);
+        padGain.gain.exponentialRampToValueAtTime(0.0008, now + 3.8);
+        pad.connect(padGain);
+        padGain.connect(ctx.destination);
+        pad.start(now + 0.92);
+        pad.stop(now + 3.9);
+      });
+    } catch (e) {}
+  }
+
+  let cineTimers = [];
+  window.runCinematicDemoIntro = function () {
+    const intro = document.getElementById('scrDemoIntro');
+    const s1 = document.getElementById('demoSlide1');
+    const s2 = document.getElementById('demoSlide2');
+    if (!intro || !s1 || !s2) return;
+
+    cineTimers.forEach(t => clearTimeout(t));
+    cineTimers = [];
+
+    // Hide Help & Gate screens cleanly so nothing covers #scrDemoIntro
+    ['scrSupport', 'scrGate', 'scrActivate', 'scrAuth'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    });
+
+    let sheen = intro.querySelector('.nt-cine-sheen');
+    if (!sheen) {
+      sheen = document.createElement('div');
+      sheen.className = 'nt-cine-sheen';
+      intro.appendChild(sheen);
+    }
+    const orb = intro.querySelector('.demo-orb');
+
+    // Reset Slide 1 and Slide 2 explicitly
+    s1.classList.remove('hidden', 'in');
+    s1.style.display = 'block';
+    s1.style.opacity = '0';
+    s1.style.filter = 'blur(6px)';
+    s1.style.transform = 'translateY(22px) scale(0.95)';
+
+    s2.classList.add('hidden');
+    s2.classList.remove('in');
+    s2.style.display = 'none';
+    s2.style.opacity = '0';
+    s2.style.filter = 'blur(6px)';
+    s2.style.transform = 'translateY(22px) scale(0.95)';
+
+    sheen.classList.remove('sweep');
+    if (orb) orb.classList.remove('impact');
+    intro.classList.remove('hidden');
+    intro.classList.add('show');
+
+    playCinematicTheme();
+    try { if (navigator.vibrate) navigator.vibrate([80, 60, 240]); } catch (e) {}
+
+    // 0.55s: Reveal Slide 1 ("Meet NightTap") + Orb Impact + 2s Sheen Sweep
+    cineTimers.push(setTimeout(() => {
+      s1.classList.add('in');
+      s1.style.opacity = '1';
+      s1.style.filter = 'blur(0px)';
+      s1.style.transform = 'translateY(0px) scale(1)';
+      if (orb) orb.classList.add('impact');
+      void sheen.offsetWidth;
+      sheen.classList.add('sweep');
+    }, 550));
+
+    // 6.2s: Smooth fade-out of Slide 1
+    cineTimers.push(setTimeout(() => {
+      s1.classList.remove('in');
+      s1.style.opacity = '0';
+      s1.style.filter = 'blur(6px)';
+      s1.style.transform = 'translateY(-14px) scale(0.97)';
+      if (orb) orb.classList.remove('impact');
+    }, 6200));
+
+    // 7.1s: Reveal Slide 2 ("One Tap When It Counts — With NightTap, Help is one tap away.") + Second Sheen Sweep
+    cineTimers.push(setTimeout(() => {
+      s1.classList.add('hidden');
+      s1.style.display = 'none';
+      s2.classList.remove('hidden');
+      s2.style.display = 'block';
+      void s2.offsetWidth;
+      s2.classList.add('in');
+      s2.style.opacity = '1';
+      s2.style.filter = 'blur(0px)';
+      s2.style.transform = 'translateY(0px) scale(1)';
+      if (orb) orb.classList.add('impact');
+      sheen.classList.remove('sweep');
+      void sheen.offsetWidth;
+      sheen.classList.add('sweep');
+    }, 7100));
+
+    // 13.5s: Enter Demo Mode cleanly
+    cineTimers.push(setTimeout(() => {
+      intro.classList.remove('show');
+      if (typeof window.enterDemoMode === 'function') window.enterDemoMode();
+    }, 13500));
+  };
+
+  // Override any built-in demo intro starter so its timers never conflict
+  ['startDemoIntro', 'playDemoIntro', 'runDemoIntro', 'openDemoIntro'].forEach(fnName => {
+    if (typeof window[fnName] === 'function') {
+      window[fnName] = window.runCinematicDemoIntro;
+    }
+  });
+
+  // Intercept NT-PRO/V2-2026/DEMO (or NT-PRO/V2-2026-DEMO) directly in ? Help search
+  const prevFaq = window.onFaqInput;
+  window.onFaqInput = function (val) {
+    const cleanVal = String(val || '').trim().toUpperCase();
+    if (cleanVal === 'NT-PRO/V2-2026/DEMO' || cleanVal === 'NT-PRO/V2-2026-DEMO') {
+      const faqInp = document.getElementById('faqSearch');
+      if (faqInp) faqInp.value = '';
+      window.runCinematicDemoIntro();
+      return;
+    }
+    if (typeof prevFaq === 'function') prevFaq.apply(this, arguments);
+  };
+
+  const origEnterDemo = window.enterDemoMode;
+  if (typeof origEnterDemo === 'function' && !origEnterDemo._ntCineWrap) {
+    window.enterDemoMode = function () {
+      cineTimers.forEach(t => clearTimeout(t));
+      cineTimers = [];
+      const intro = document.getElementById('scrDemoIntro');
+      if (intro) intro.classList.remove('show');
+      return origEnterDemo.apply(this, arguments);
+    };
+    window.enterDemoMode._ntCineWrap = true;
+  }
+})();
+</script>
+<script>
+// === BATCH 7 (UPDATED): Clean Show/Hide Password Toggles + "Forgot Passcode?" Email Recovery ===
+(function () {
+  // 1. Add clean "Show" / "Hide" text toggle to password fields (no emojis)
+  function attachPasswordToggle(inputId) {
+    const inp = document.getElementById(inputId);
+    if (!inp || inp.dataset.toggleAttached) return;
+    inp.dataset.toggleAttached = '1';
+
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:relative;display:flex;align-items:center;width:100%';
+    inp.parentNode.insertBefore(wrap, inp);
+    wrap.appendChild(inp);
+
+    inp.style.paddingRight = '54px';
+
+    const toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.textContent = 'Show';
+    toggleBtn.style.cssText =
+      'position:absolute;right:6px;background:#1e293b;border:1px solid #334155;border-radius:6px;' +
+      'color:#cbd5e1;font-size:.68rem;font-weight:800;text-transform:uppercase;cursor:pointer;padding:4px 7px;line-height:1';
+
+    toggleBtn.onclick = function () {
+      const hidden = inp.type === 'password';
+      inp.type = hidden ? 'text' : 'password';
+      toggleBtn.textContent = hidden ? 'Hide' : 'Show';
+      toggleBtn.style.color = hidden ? '#10b981' : '#cbd5e1';
+      toggleBtn.style.borderColor = hidden ? '#10b981' : '#334155';
+    };
+
+    wrap.appendChild(toggleBtn);
+  }
+
+  // 2. Inject "Forgot Passcode / PIN?" link & 6-digit email reset box on #scrAuth
+  function injectForgotPasscodeUI() {
+    const scrAuth = document.getElementById('scrAuth');
+    const authPass = document.getElementById('authPass');
+    if (!scrAuth || !authPass || document.getElementById('ntForgotPassRow')) return;
+
+    const passGrid = authPass.closest('.g2') || authPass.parentNode;
+
+    const linkRow = document.createElement('div');
+    linkRow.id = 'ntForgotPassRow';
+    linkRow.style.cssText = 'display:flex;justify-content:flex-end;margin-top:-4px';
+    linkRow.innerHTML =
+      '<button type="button" id="ntOpenResetBtn" style="background:none;border:none;color:#60a5fa;font-size:.75rem;font-weight:700;text-decoration:underline;cursor:pointer">Forgot Passcode / PIN?</button>';
+
+    const resetBox = document.createElement('div');
+    resetBox.id = 'ntResetPassBox';
+    resetBox.className = 'box hidden';
+    resetBox.style.cssText = 'border-color:#3b82f6;background:rgba(59,130,246,0.08)';
+    resetBox.innerHTML =
+      '<div class="between"><strong style="font-size:.82rem;color:#93c5fd">Reset NightTap Passcode via Email</strong>' +
+      '<button type="button" id="ntCloseResetBtn" class="btn" style="padding:3px 8px;font-size:.7rem">Close</button></div>' +
+      '<p class="sub">Enter your account email to receive a 6-digit reset code, then choose a new 4+ character passcode.</p>' +
+      '<div class="row"><input id="ntResetEmail" type="email" placeholder="you@example.co.uk"><button type="button" id="ntSendResetCodeBtn" class="btn b" style="flex-shrink:0">Send Code</button></div>' +
+      '<div id="ntResetStep2" class="hidden" style="display:flex;flex-direction:column;gap:6px;margin-top:4px">' +
+        '<span id="ntResetCodeHint" class="sub" style="color:#6ee7b7"></span>' +
+        '<input id="ntResetCodeInp" type="text" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit reset code">' +
+        '<input id="ntNewPassInp" type="password" placeholder="New Passcode / PIN (4+ chars)">' +
+        '<button type="button" id="ntConfirmResetBtn" class="btn g full">Update Passcode &amp; Fill Sign-In</button>' +
+      '</div>';
+
+    passGrid.insertAdjacentElement('afterend', linkRow);
+    linkRow.insertAdjacentElement('afterend', resetBox);
+    attachPasswordToggle('ntNewPassInp');
+
+    let generatedResetCode = '';
+
+    document.getElementById('ntOpenResetBtn').onclick = function () {
+      resetBox.classList.remove('hidden');
+      const currentEmail = (document.getElementById('authEmail')?.value || '').trim();
+      if (currentEmail) document.getElementById('ntResetEmail').value = currentEmail;
+    };
+
+    document.getElementById('ntCloseResetBtn').onclick = function () {
+      resetBox.classList.add('hidden');
+    };
+
+    document.getElementById('ntSendResetCodeBtn').onclick = async function () {
+      const emailVal = (document.getElementById('ntResetEmail')?.value || '').trim();
+      if (!emailVal || !emailVal.includes('@')) {
+        if (typeof toast === 'function') toast('Enter a valid email address first');
+        return;
+      }
+
+      // Uses live Resend worker if CLOUD_SYNC_ENABLED is turned on in Batch 8; otherwise local preview code
+      if (typeof window.NT_sendResendCode === 'function') {
+        const cloudRes = await window.NT_sendResendCode(emailVal, 'reset');
+        if (cloudRes && cloudRes.ok && cloudRes.code) {
+          generatedResetCode = String(cloudRes.code);
+          document.getElementById('ntResetStep2').classList.remove('hidden');
+          document.getElementById('ntResetCodeHint').textContent = 'Reset code emailed via Resend to ' + emailVal;
+          if (typeof toast === 'function') toast('6-digit reset code sent to your email');
+          return;
+        }
+      }
+
+      generatedResetCode = String(Math.floor(100000 + Math.random() * 900000));
+      document.getElementById('ntResetStep2').classList.remove('hidden');
+      document.getElementById('ntResetCodeHint').textContent =
+        'Verification code sent to ' + emailVal + ' (Demo preview code: ' + generatedResetCode + ')';
+      if (typeof toast === 'function') toast('6-digit passcode reset code sent');
+    };
+
+    document.getElementById('ntConfirmResetBtn').onclick = function () {
+      const enteredCode = (document.getElementById('ntResetCodeInp')?.value || '').trim();
+      const newPass = (document.getElementById('ntNewPassInp')?.value || '').trim();
+      const emailVal = (document.getElementById('ntResetEmail')?.value || '').trim();
+
+      if (!generatedResetCode || enteredCode !== generatedResetCode) {
+        if (typeof toast === 'function') toast('Enter the valid 6-digit reset code first');
+        return;
+      }
+      if (newPass.length < 4) {
+        if (typeof toast === 'function') toast('New passcode must be at least 4 characters');
+        return;
+      }
+
+      if (typeof S !== 'undefined') {
+        if (S.user) S.user.pass = newPass;
+        S.pass = newPass;
+        if (typeof saveState === 'function') saveState();
+      }
+
+      const authEmail = document.getElementById('authEmail');
+      const authPass = document.getElementById('authPass');
+      if (authEmail && !authEmail.value) authEmail.value = emailVal;
+      if (authPass) authPass.value = newPass;
+
+      resetBox.classList.add('hidden');
+      if (typeof toast === 'function') toast('Passcode updated — ready to sign in');
+    };
+  }
+
+  function initPasscodeFeatures() {
+    ['authPass', 'authBackupCode', 'deactSecret'].forEach(attachPasswordToggle);
+    injectForgotPasscodeUI();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initPasscodeFeatures);
+  } else {
+    initPasscodeFeatures();
+  }
+})();
+</script>
+<script>
+// === BATCH 8 (SLIM): Cloudflare KV Tag Sync + Resend Email Connector ===
+(function () {
+  // Flip to true once your Cloudflare Worker /api/tag & /api/send-code routes are live
+  const CLOUD_SYNC_ENABLED = false;
+
+  function getTagId() {
+    const params = new URLSearchParams(window.location.search);
+    return (params.get('tag') || (typeof S !== 'undefined' && S.tagId) || '').trim();
+  }
+
+  window.NT_syncTagFromCloud = async function () {
+    const tagId = getTagId();
+    if (!CLOUD_SYNC_ENABLED || !tagId) return null;
+    try {
+      const res = await fetch('/api/tag?id=' + encodeURIComponent(tagId));
+      return res.ok ? await res.json() : null;
+    } catch (e) {
+      return null;
+    }
+  };
+
+  window.NT_pushTagToCloud = async function (action, payload) {
+    const tagId = getTagId();
+    if (!CLOUD_SYNC_ENABLED || !tagId) return false;
+    try {
+      const res = await fetch('/api/tag', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: action, tagId: tagId, data: payload || {} })
+      });
+      return res.ok;
+    } catch (e) {
+      return false;
+    }
+  };
+
+  window.NT_sendResendCode = async function (email, purpose) {
+    if (!CLOUD_SYNC_ENABLED) return null;
+    try {
+      const res = await fetch('/api/send-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, purpose: purpose || 'verify' })
+      });
+      return res.ok ? await res.json() : null;
+    } catch (e) {
+      return null;
+    }
+  };
+
+  const origUnlink = window.unlinkWearable;
+  if (typeof origUnlink === 'function' && !origUnlink._ntCloudWrap) {
+    window.unlinkWearable = async function () {
+      await window.NT_pushTagToCloud('unlink', {});
+      return origUnlink.apply(this, arguments);
+    };
+    window.unlinkWearable._ntCloudWrap = true;
+  }
+})();
+</script>
+<script>
+// === BATCH 9A: Safe Home Check-In Timer ===
+(function () {
+  const st = document.createElement('style');
+  st.textContent = `
+    @keyframes ntOverdueFlash {
+      0%, 100% { box-shadow: inset 0 0 0 0 rgba(239,68,68,0); }
+      50% { box-shadow: inset 0 0 45px 12px rgba(239,68,68,0.75); }
+    }
+    body.nt-checkin-overdue { animation: ntOverdueFlash 1s infinite; }
+    .nt-timer-card {
+      background: linear-gradient(135deg, #0f172a, #1e1b4b);
+      border: 1.5px solid #6366f1;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .nt-timer-card.overdue {
+      background: linear-gradient(135deg, #450a0a, #7f1d1d);
+      border-color: #ef4444;
+    }
+  `;
+  document.head.appendChild(st);
+
+  let checkInDeadline = Number(localStorage.getItem('nt_checkin_deadline') || 0);
+  let firedMilestones = JSON.parse(localStorage.getItem('nt_checkin_milestones') || '{}');
+  let timerInterval = null;
+
+  function buzzReminder(pattern, beepCount) {
+    try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      for (let i = 0; i < beepCount; i++) {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(720, ctx.currentTime + i * 0.25);
+        g.gain.setValueAtTime(0.18, ctx.currentTime + i * 0.25);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.25 + 0.16);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.25);
+        osc.stop(ctx.currentTime + i * 0.25 + 0.17);
+      }
+    } catch (e) {}
+  }
+
+  function formatDeadlineTime(ts) {
+    return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function buildOverdueSmsText() {
+    const userName = (typeof S !== 'undefined' && S.user && (S.user.firstName || S.user.username)) || 'Your contact';
+    const timeStr = formatDeadlineTime(checkInDeadline);
+    const mapBase = ['https://maps.', 'google.com', '/?q='].join('');
+    const gpsPart = (typeof pos !== 'undefined' && pos && pos.lat && pos.lng)
+      ? ' Last known GPS: ' + mapBase + pos.lat + ',' + pos.lng
+      : '';
+    return userName + ' set their going-home time for ' + timeStr + '. They still have not returned — so you may want to check up on them if possible.' + gpsPart;
+  }
+
+  function triggerOverdueSms() {
+    const priPhone = (typeof S !== 'undefined' && S.priPhone) ? String(S.priPhone).replace(/[^\d+]/g, '') : '';
+    const msg = encodeURIComponent(buildOverdueSmsText());
+    if (typeof S !== 'undefined' && S.test) {
+      if (typeof toast === 'function') toast('🧪 Test Mode: Would text "' + buildOverdueSmsText() + '"');
+      return;
+    }
+    if (priPhone) {
+      window.location.href = 'sms:' + priPhone + '?body=' + msg;
+    } else if (typeof toast === 'function') {
+      toast('Set a Primary Contact phone in Setup to send overdue check-in texts');
+    }
+  }
+
+  function stopCheckInTimer(isSafe) {
+    checkInDeadline = 0;
+    firedMilestones = {};
+    localStorage.removeItem('nt_checkin_deadline');
+    localStorage.removeItem('nt_checkin_milestones');
+    document.body.classList.remove('nt-checkin-overdue');
+    if (timerInterval) clearInterval(timerInterval);
+    renderCheckInStatus();
+    if (isSafe && typeof toast === 'function') toast('Glad you are home safe! Check-in timer stopped.');
+  }
+
+  function renderCheckInStatus() {
+    const box = document.getElementById('ntSafetyTimerBox');
+    if (!box) return;
+
+    if (!checkInDeadline) {
+      box.classList.add('hidden');
+      box.classList.remove('overdue');
+      document.body.classList.remove('nt-checkin-overdue');
+      return;
+    }
+
+    box.classList.remove('hidden');
+    const diffMs = checkInDeadline - Date.now();
+    const minsLeft = Math.ceil(diffMs / 60000);
+    const timeLabel = formatDeadlineTime(checkInDeadline);
+
+    if (diffMs > 0) {
+      const hrs = Math.floor(minsLeft / 60);
+      const remMins = minsLeft % 60;
+      const countdownStr = hrs > 0 ? (hrs + 'h ' + remMins + 'm left') : (remMins + ' min left');
+
+      box.classList.remove('overdue');
+      box.innerHTML =
+        '<div class="between">' +
+          '<strong style="color:#a5b4fc;font-size:.88rem">⏱️ Safe Home Check-In: ' + timeLabel + '</strong>' +
+          '<span class="pill" style="background:rgba(99,102,241,0.25);border-color:#818cf8">' + countdownStr + '</span>' +
+        '</div>' +
+        '<p class="sub" style="color:#cbd5e1">Buzzes at 1h 30m, 1h, 30m, 15m &amp; 5m before ' + timeLabel + '. Tap below once you get inside.</p>' +
+        '<button type="button" id="ntImHomeSafeBtn" class="btn g full">✅ I\'m Home Safe (Stop Timer)</button>';
+
+      document.getElementById('ntImHomeSafeBtn').onclick = () => stopCheckInTimer(true);
+    } else {
+      box.classList.add('overdue');
+      document.body.classList.add('nt-checkin-overdue');
+      box.innerHTML =
+        '<div class="between">' +
+          '<strong style="color:#fecaca;font-size:.92rem">🚨 CHECK-IN OVERDUE (' + timeLabel + ')</strong>' +
+          '<span class="badge req">Action Needed</span>' +
+        '</div>' +
+        '<p class="sub" style="color:#fee2e2">Your going-home deadline passed. Tap <strong>I\'m Home Safe</strong> now or send the check-up text to your trusted contact.</p>' +
+        '<div class="g2">' +
+          '<button type="button" id="ntSendOverdueTextBtn" class="btn r">📲 Text Trusted Contact</button>' +
+          '<button type="button" id="ntImHomeSafeBtn" class="btn g">✅ I\'m Home Safe</button>' +
+        '</div>';
+
+      document.getElementById('ntSendOverdueTextBtn').onclick = triggerOverdueSms;
+      document.getElementById('ntImHomeSafeBtn').onclick = () => stopCheckInTimer(true);
+    }
+  }
+
+  function startTimerTicker() {
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      if (!checkInDeadline) return;
+      const diffMs = checkInDeadline - Date.now();
+      const minsLeft = Math.ceil(diffMs / 60000);
+
+      const milestones = [
+        { m: 90, label: '1 hour 30 minutes until your going-home time' },
+        { m: 60, label: '1 hour until your going-home time' },
+        { m: 30, label: '30 minutes until your going-home time' },
+        { m: 15, label: '15 minutes until your going-home time' },
+        { m: 5,  label: '5 minutes until your going-home time — head back or extend!' }
+      ];
+
+      milestones.forEach(step => {
+        if (minsLeft === step.m && !firedMilestones[step.m]) {
+          firedMilestones[step.m] = true;
+          localStorage.setItem('nt_checkin_milestones', JSON.stringify(firedMilestones));
+          buzzReminder([180, 90, 180], 2);
+          if (typeof toast === 'function') toast('⏱️ Reminder: ' + step.label);
+        }
+      });
+
+      if (diffMs <= 0 && !firedMilestones.overdue) {
+        firedMilestones.overdue = true;
+        localStorage.setItem('nt_checkin_milestones', JSON.stringify(firedMilestones));
+        buzzReminder([300, 100, 300, 100, 450], 4);
+        triggerOverdueSms();
+      }
+
+      renderCheckInStatus();
+    }, 5000);
+  }
+
+  function initCheckInTimer() {
+    const vSafety = document.getElementById('vSafety');
+    if (vSafety && !document.getElementById('ntSafetyTimerBox')) {
+      const box = document.createElement('div');
+      box.id = 'ntSafetyTimerBox';
+      box.className = 'nt-timer-card hidden';
+      vSafety.insertBefore(box, vSafety.firstChild);
+    }
+
+    const vPre = document.getElementById('vPre');
+    if (vPre && !document.getElementById('ntPlanTimerBox')) {
+      const saveBtn = vPre.querySelector('button[onclick*="savePreNight"]');
+      const wrap = document.createElement('div');
+      wrap.id = 'ntPlanTimerBox';
+      wrap.className = 'box';
+      wrap.style.borderColor = '#6366f1';
+      wrap.innerHTML =
+        '<div class="between"><strong style="font-size:.84rem;color:#a5b4fc">⏱️ Safe Home Check-In Time</strong><span class="badge ok">Auto-Buzz</span></div>' +
+        '<p class="sub" style="color:#fde68a"><strong>Tip:</strong> Add a 30-minute buffer to your time just in case (e.g., if aiming for 1:30 AM, set 2:00 AM).</p>' +
+        '<div class="row">' +
+          '<input id="ntCheckInTimeInp" type="time" style="flex:1">' +
+          '<button type="button" id="ntStartCheckInBtn" class="btn b" style="flex-shrink:0">Start Timer</button>' +
+        '</div>';
+
+      if (saveBtn) vPre.insertBefore(wrap, saveBtn);
+      else vPre.appendChild(wrap);
+
+      document.getElementById('ntStartCheckInBtn').onclick = function () {
+        const val = document.getElementById('ntCheckInTimeInp').value;
+        if (!val) {
+          if (typeof toast === 'function') toast('Pick a target going-home time first');
+          return;
+        }
+        const [hh, mm] = val.split(':').map(Number);
+        const target = new Date();
+        target.setHours(hh, mm, 0, 0);
+        if (target.getTime() <= Date.now()) target.setDate(target.getDate() + 1);
+        checkInDeadline = target.getTime();
+        firedMilestones = {};
+        localStorage.setItem('nt_checkin_deadline', String(checkInDeadline));
+        localStorage.setItem('nt_checkin_milestones', '{}');
+        renderCheckInStatus();
+        startTimerTicker();
+        if (typeof toast === 'function') toast('⏱️ Safe Home Check-In set for ' + formatDeadlineTime(checkInDeadline));
+        if (typeof switchTab === 'function') switchTab('safety');
+      };
+    }
+
+    renderCheckInStatus();
+    if (checkInDeadline) startTimerTicker();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initCheckInTimer);
+  } else {
+    initCheckInTimer();
+  }
+})();
+</script>
+<script>
+// === BATCH 9B: University & Nightlife Safe Zones ===
+(function () {
+  const SAFE_ZONES = {
+    none: { label: 'None selected', phone: '' },
+    bham_uni: { label: 'University of Birmingham Security (24/7)', phone: '01214144444' },
+    aston_uni: { label: 'Aston University Campus Safety (24/7)', phone: '01212044800' },
+    bcu_uni: { label: 'BCU City Centre Campus Security', phone: '01213316969' },
+    broad_st: { label: 'Birmingham Westside / Broad St Wardens', phone: '01216430113' },
+    nhs_111: { label: 'NHS 111 Urgent Medical / Mental Health', phone: '111' }
+  };
+
+  function updateSafeZoneButton() {
+    const key = localStorage.getItem('nt_safe_zone') || 'none';
+    const zone = SAFE_ZONES[key];
+    const btn = document.getElementById('ntSafeZoneActBtn');
+    if (!btn) return;
+    if (!zone || !zone.phone) {
+      btn.classList.add('hidden');
+      return;
+    }
+    btn.classList.remove('hidden');
+    document.getElementById('ntSafeZoneTitle').textContent = '🎓 ' + zone.label;
+    document.getElementById('ntSafeZoneSub').textContent = '1-tap direct dial (' + zone.phone + ')';
+    btn.onclick = function () {
+      if (typeof S !== 'undefined' && S.test) {
+        if (typeof toast === 'function') toast('🧪 Test Mode: Would dial ' + zone.label + ' (' + zone.phone + ')');
+        return;
+      }
+      window.location.href = 'tel:' + zone.phone;
+    };
+  }
+
+  function initSafeZones() {
+    const vSetup = document.getElementById('vSetup');
+    const vSafety = document.getElementById('vSafety');
+
+    if (vSetup && !document.getElementById('ntSafeZoneSelect')) {
+      const box = document.createElement('div');
+      box.className = 'box';
+      box.innerHTML =
+        '<strong>🎓 University / Nightlife Safe Zone Quick-Dial</strong>' +
+        '<span class="sub">Adds a 1-tap campus security or nightlife warden button to your Safety screen.</span>' +
+        '<select id="ntSafeZoneSelect">' +
+          Object.entries(SAFE_ZONES).map(([k, v]) => '<option value="' + k + '">' + v.label + '</option>').join('') +
+        '</select>';
+
+      const saveBtn = vSetup.querySelector('button[onclick*="saveSetup"]');
+      if (saveBtn) vSetup.insertBefore(box, saveBtn);
+      else vSetup.appendChild(box);
+
+      const sel = document.getElementById('ntSafeZoneSelect');
+      sel.value = localStorage.getItem('nt_safe_zone') || 'none';
+      sel.onchange = function () {
+        localStorage.setItem('nt_safe_zone', this.value);
+        updateSafeZoneButton();
+        if (typeof toast === 'function') toast('Safe Zone updated');
+      };
+    }
+
+    if (vSafety && !document.getElementById('ntSafeZoneActBtn')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'ntSafeZoneActBtn';
+      btn.className = 'act bg-d hidden';
+      btn.innerHTML = '<div><strong id="ntSafeZoneTitle">🎓 Campus / Safe Zone</strong><small id="ntSafeZoneSub">Tap to call local security</small></div><span>&rarr;</span>';
+      const emBtn = vSafety.querySelector('button[onclick*="callEmergency"]');
+      if (emBtn) vSafety.insertBefore(btn, emBtn);
+      else vSafety.appendChild(btn);
+    }
+
+    updateSafeZoneButton();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initSafeZones);
+  } else {
+    initSafeZones();
+  }
+})();
+</script>
+<script>
+// === BATCH 9C (UPDATED): Emergency ICE Lock-Screen Card Generator + Clear Explanation ===
+(function () {
+  function initIceCardGenerator() {
+    const vMed = document.getElementById('vMed');
+    if (!vMed || document.getElementById('ntIceCardBox')) return;
+
+    const box = document.createElement('div');
+    box.id = 'ntIceCardBox';
+    box.className = 'box';
+    box.style.cssText = 'border-color:#38bdf8;background:rgba(56,189,248,0.07);margin-top:4px';
+    box.innerHTML =
+      '<div class="between">' +
+        '<strong style="font-size:.86rem;color:#7dd3fc">🪪 Emergency Lock-Screen Card (ICE)</strong>' +
+        '<span class="badge ok">Wallpaper</span>' +
+      '</div>' +
+      '<p class="sub" style="color:#e2e8f0"><strong>What is this?</strong> Generates a custom phone wallpaper image showing your <strong>allergies, medical conditions, blood type, and primary emergency contact</strong>. Set it as your phone\'s Lock Screen before heading out so paramedics or responders can view critical medical info immediately—even if your phone is locked.</p>' +
+      '<button type="button" id="ntGenIceCardBtn" class="btn full" style="background:#0284c7;color:#ffffff;font-weight:800">🪪 Create &amp; Download ICE Lock-Screen Card (PNG)</button>';
+
+    vMed.appendChild(box);
+
+    document.getElementById('ntGenIceCardBtn').onclick = function () {
+      const canvas = document.createElement('canvas');
+      canvas.width = 900;
+      canvas.height = 1600;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(0, 0, 900, 1600);
+
+      // Header band
+      ctx.fillStyle = '#b91c1c';
+      ctx.fillRect(60, 260, 780, 110);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 42px sans-serif';
+      ctx.fillText('🚨 IN CASE OF EMERGENCY (ICE)', 95, 330);
+
+      // Card body
+      ctx.fillStyle = '#121826';
+      ctx.fillRect(60, 370, 780, 760);
+
+      const userName = (typeof S !== 'undefined' && S.user && (S.user.firstName || S.user.username)) || 'NightTap Wearer';
+      const priName = (document.getElementById('sPriName')?.value || (typeof S !== 'undefined' && S.priName) || 'Trusted Contact');
+      const priPhone = (document.getElementById('sPriPhone')?.value || (typeof S !== 'undefined' && S.priPhone) || 'Not set');
+      const allergy = document.getElementById('medAllergy')?.value || 'None listed';
+      const cond = document.getElementById('medCond')?.value || 'None listed';
+      const meds = document.getElementById('medMeds')?.value || 'None listed';
+      const notes = document.getElementById('medNotes')?.value || 'None';
+
+      const rows = [
+        ['WEARER:', userName],
+        ['EMERGENCY CONTACT:', priName + ' (' + priPhone + ')'],
+        ['ALLERGIES:', allergy],
+        ['CONDITIONS:', cond],
+        ['MEDICATIONS:', meds],
+        ['BLOOD / NOTES:', notes]
+      ];
+
+      let y = 455;
+      rows.forEach(([lbl, val]) => {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 26px sans-serif';
+        ctx.fillText(lbl, 95, y);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 34px sans-serif';
+        ctx.fillText(String(val).slice(0, 38), 95, y + 42);
+        y += 112;
+      });
+
+      const link = document.createElement('a');
+      link.download = 'NightTap-ICE-LockScreen.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      if (typeof toast === 'function') toast('🪪 ICE Card saved — set it as your Lock Screen wallpaper!');
+    };
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initIceCardGenerator);
+  } else {
+    initIceCardGenerator();
+  }
+})();
+</script>
+<script>
+// === BATCH 9D (FIXED): Unlocked Ear-Piercing Siren + Strobe Flash + Test Button ===
+(function () {
+  const oldStrobe = document.getElementById('ntStrobeOverlay');
+  if (oldStrobe) oldStrobe.remove();
+
+  const st = document.createElement('style');
+  st.textContent = `
+    @keyframes ntPiercingStrobe {
+      0%, 100% { background-color: rgba(239, 68, 68, 0.88); }
+      50% { background-color: rgba(255, 255, 255, 0.90); }
+    }
+    #ntStrobeOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1280;
+      pointer-events: none;
+      display: none;
+      animation: ntPiercingStrobe 0.24s infinite;
+    }
+    #ntStrobeOverlay.active {
+      display: block;
+    }
+  `;
+  document.head.appendChild(st);
+
+  const strobe = document.createElement('div');
+  strobe.id = 'ntStrobeOverlay';
+  document.body.appendChild(strobe);
+
+  // Pre-unlock a single shared AudioContext on the user's first click/tap anywhere
+  let sharedAudioCtx = null;
+  function unlockAudioContext() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+        sharedAudioCtx = new AudioCtx();
+      }
+      if (sharedAudioCtx.state === 'suspended') {
+        sharedAudioCtx.resume();
+      }
+      return sharedAudioCtx;
+    } catch (e) {
+      return null;
+    }
+  }
+  ['click', 'touchstart', 'keydown'].forEach(evt => {
+    document.addEventListener(evt, unlockAudioContext, { passive: true });
+  });
+
+  let sirenOsc1 = null;
+  let sirenOsc2 = null;
+  let sirenGain = null;
+  let sirenSweepTimer = null;
+  let sirenVibeTimer = null;
+  let sirenMutedForCurrentOverdue = false;
+
+  function startPiercingSirenAndStrobe() {
+    if (sirenMutedForCurrentOverdue) return;
+    strobe.classList.add('active');
+
+    if (!sirenVibeTimer) {
+      sirenVibeTimer = setInterval(() => {
+        try { if (navigator.vibrate) navigator.vibrate([400, 100, 400]); } catch (e) {}
+      }, 950);
+    }
+
+    if (sirenOsc1) return;
+    const ctx = unlockAudioContext();
+    if (!ctx) return;
+
+    try {
+      sirenGain = ctx.createGain();
+      sirenGain.gain.setValueAtTime(1.0, ctx.currentTime);
+      sirenGain.connect(ctx.destination);
+
+      // 1100Hz - 2450Hz dual sawtooth/square warble: cuts through laptop & phone speakers
+      sirenOsc1 = ctx.createOscillator();
+      sirenOsc2 = ctx.createOscillator();
+      sirenOsc1.type = 'sawtooth';
+      sirenOsc2.type = 'square';
+      sirenOsc1.frequency.setValueAtTime(1150, ctx.currentTime);
+      sirenOsc2.frequency.setValueAtTime(2300, ctx.currentTime);
+
+      sirenOsc1.connect(sirenGain);
+      sirenOsc2.connect(sirenGain);
+      sirenOsc1.start();
+      sirenOsc2.start();
+
+      let high = true;
+      sirenSweepTimer = setInterval(() => {
+        if (!ctx || !sirenOsc1 || !sirenOsc2) return;
+        const now = ctx.currentTime;
+        sirenOsc1.frequency.exponentialRampToValueAtTime(high ? 1650 : 980, now + 0.16);
+        sirenOsc2.frequency.exponentialRampToValueAtTime(high ? 2650 : 1850, now + 0.16);
+        high = !high;
+      }, 190);
+    } catch (e) {}
+  }
+
+  function stopPiercingSirenAndStrobe() {
+    strobe.classList.remove('active');
+    if (sirenSweepTimer) { clearInterval(sirenSweepTimer); sirenSweepTimer = null; }
+    if (sirenVibeTimer) { clearInterval(sirenVibeTimer); sirenVibeTimer = null; }
+    try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
+    try {
+      if (sirenOsc1) { sirenOsc1.stop(); sirenOsc1.disconnect(); sirenOsc1 = null; }
+      if (sirenOsc2) { sirenOsc2.stop(); sirenOsc2.disconnect(); sirenOsc2 = null; }
+      if (sirenGain) { sirenGain.disconnect(); sirenGain = null; }
+    } catch (e) {}
+  }
+
+  // Add a 1-tap "🚨 Test Piercing Alarm (3s)" button inside #vSetup for instant laptop/pitch testing
+  function injectAlarmTestButton() {
+    const vSetup = document.getElementById('vSetup');
+    if (!vSetup || document.getElementById('ntTestSirenBtn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'ntTestSirenBtn';
+    btn.className = 'btn r full';
+    btn.textContent = '🚨 Test Ear-Piercing Siren & Flash (3s)';
+    btn.onclick = function () {
+      sirenMutedForCurrentOverdue = false;
+      startPiercingSirenAndStrobe();
+      setTimeout(() => {
+        const box = document.getElementById('ntSafetyTimerBox');
+        const stillOverdue = box && !box.classList.contains('hidden') && box.classList.contains('overdue');
+        if (!stillOverdue) stopPiercingSirenAndStrobe();
+      }, 3000);
+    };
+    const saveBtn = vSetup.querySelector('button[onclick*="saveSetup"]');
+    if (saveBtn) vSetup.insertBefore(btn, saveBtn);
+    else vSetup.appendChild(btn);
+  }
+
+  const observer = new MutationObserver(() => {
+    const box = document.getElementById('ntSafetyTimerBox');
+    if (!box) return;
+
+    const isOverdue = !box.classList.contains('hidden') && box.classList.contains('overdue');
+    if (isOverdue) {
+      startPiercingSirenAndStrobe();
+
+      if (!document.getElementById('ntMuteSirenBtn')) {
+        const muteBtn = document.createElement('button');
+        muteBtn.type = 'button';
+        muteBtn.id = 'ntMuteSirenBtn';
+        muteBtn.className = 'btn a full';
+        muteBtn.style.marginTop = '4px';
+        muteBtn.textContent = '🔇 Silence Piercing Alarm';
+        muteBtn.onclick = function () {
+          sirenMutedForCurrentOverdue = true;
+          stopPiercingSirenAndStrobe();
+          this.textContent = '🔇 Alarm Silenced';
+          this.disabled = true;
+        };
+        box.appendChild(muteBtn);
+      }
+    } else {
+      sirenMutedForCurrentOverdue = false;
+      stopPiercingSirenAndStrobe();
+    }
+  });
+
+  observer.observe(document.body, {
+    attributes: true,
+    attributeFilter: ['class'],
+    childList: true,
+    subtree: true
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', injectAlarmTestButton);
+  } else {
+    injectAlarmTestButton();
+  }
+})();
+</script>
+
+
