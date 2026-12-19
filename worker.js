@@ -1,4 +1,4 @@
-// === NightTap Cloudflare Worker Backend (Assets + KV + Resend) ===
+// === NightTap Cloudflare Worker Backend (Assets + KV + Hardware Lock + Resend) ===
 const SENDER_EMAIL = "NightTap Security <verify@nighttap.co.uk>";
 
 function jsonResponse(data, status = 200) {
@@ -13,11 +13,35 @@ function jsonResponse(data, status = 200) {
   });
 }
 
-function isValidTagId(tagId) {
-  if (typeof tagId !== "string") return false;
-  if (tagId.length < 10 || !tagId.startsWith("NT-")) return false;
-  const hyphenCount = (tagId.match(/-/g) || []).length;
-  return hyphenCount >= 2;
+// Parses both "NT-XXXX-XX-Ring" and base "NT-XXXX-XX" IDs
+function parseWearableId(tagId) {
+  if (typeof tagId !== "string") return null;
+  const clean = tagId.trim();
+  if (!clean.startsWith("NT-")) return null;
+
+  const hwMatch = clean.match(/^(NT-[A-Z0-9-]+)-(RING|BRACELET|KEYCHAIN)$/i);
+  if (hwMatch) {
+    const baseCode = hwMatch[1].toUpperCase();
+    const hyphens = (baseCode.match(/-/g) || []).length;
+    if (hyphens < 2 || baseCode.length < 10) return null;
+    const suffix = hwMatch[2].charAt(0).toUpperCase() + hwMatch[2].slice(1).toLowerCase();
+    return {
+      baseCode,
+      suffix,
+      hardware: "NightTap " + suffix,
+      fullTagId: baseCode + "-" + suffix
+    };
+  }
+
+  const baseCode = clean.toUpperCase();
+  const hyphens = (baseCode.match(/-/g) || []).length;
+  if (hyphens < 2 || baseCode.length < 10) return null;
+  return {
+    baseCode,
+    suffix: "",
+    hardware: "",
+    fullTagId: baseCode
+  };
 }
 
 function maskPhone(phone) {
@@ -36,27 +60,43 @@ export default {
       return jsonResponse({ ok: true }, 204);
     }
 
+    // ---------------------------------------------------------
+    // 1. GET /api/tag?id=<tagId> -> Check Ownership, Hardware Lock & Lost Mode
+    // ---------------------------------------------------------
     if (path === "/api/tag" && request.method === "GET") {
-      const tagId = (url.searchParams.get("id") || "").trim();
-      if (!isValidTagId(tagId)) {
+      const rawId = (url.searchParams.get("id") || "").trim();
+      const parsed = parseWearableId(rawId);
+
+      if (!parsed) {
         return jsonResponse({ error: "Invalid NightTap tag ID." }, 400);
       }
       if (!env.NIGHTTAP_TAGS) {
         return jsonResponse({ error: "KV binding NIGHTTAP_TAGS missing." }, 500);
       }
 
-      const raw = await env.NIGHTTAP_TAGS.get(`tag:${tagId}`);
+      // Look up by base item code so -Ring and -Bracelet share the same lock
+      const raw = await env.NIGHTTAP_TAGS.get(`tag:${parsed.baseCode}`);
       if (!raw) {
-        return jsonResponse({ claimed: false, tagId });
+        return jsonResponse({ claimed: false, tagId: parsed.fullTagId });
       }
 
       try {
         const record = JSON.parse(raw);
 
+        // Hardware Type Lock Check: block URL tampering (e.g., changing -Ring to -Bracelet)
+        if (record.lockedSuffix && parsed.suffix && record.lockedSuffix !== parsed.suffix) {
+          return jsonResponse({
+            claimed: true,
+            hardwareMismatch: true,
+            lockedHardware: record.hardware || ("NightTap " + record.lockedSuffix),
+            error: `Hardware mismatch: this tag is permanently registered as a ${record.hardware || ("NightTap " + record.lockedSuffix)}.`
+          }, 403);
+        }
+
         if (record.status === "lost") {
           return jsonResponse({
             claimed: true,
-            tagId,
+            tagId: record.tagId || parsed.fullTagId,
             status: "lost",
             hardware: record.hardware || "NightTap Wearable",
             ownerName: record.showName !== "no" ? (record.firstName || record.username || "") : "",
@@ -70,7 +110,7 @@ export default {
 
         return jsonResponse({
           claimed: true,
-          tagId,
+          tagId: record.tagId || parsed.fullTagId,
           status: record.status || "active",
           hardware: record.hardware || "NightTap Wearable",
           email: record.email || "",
@@ -99,10 +139,13 @@ export default {
           updatedAt: record.updatedAt || null
         });
       } catch (e) {
-        return jsonResponse({ claimed: false, tagId });
+        return jsonResponse({ claimed: false, tagId: parsed.fullTagId });
       }
     }
 
+    // ---------------------------------------------------------
+    // 2. POST /api/tag -> Claim (with Hardware Lock), Update, or Unlink
+    // ---------------------------------------------------------
     if (path === "/api/tag" && request.method === "POST") {
       if (!env.NIGHTTAP_TAGS) {
         return jsonResponse({ error: "KV binding NIGHTTAP_TAGS missing." }, 500);
@@ -116,31 +159,47 @@ export default {
       }
 
       const { action, tagId, data } = body || {};
-      const cleanId = (tagId || "").trim();
-      if (!isValidTagId(cleanId)) {
+      const parsed = parseWearableId(tagId || "");
+
+      if (!parsed) {
         return jsonResponse({ error: "Invalid NightTap tag ID." }, 400);
       }
 
-      const kvKey = `tag:${cleanId}`;
+      const kvKey = `tag:${parsed.baseCode}`;
       const existingRaw = await env.NIGHTTAP_TAGS.get(kvKey);
       const existing = existingRaw ? JSON.parse(existingRaw) : null;
 
+      // Unlink: wipes record and hardware lock so tag can be transferred cleanly
       if (action === "unlink") {
         await env.NIGHTTAP_TAGS.delete(kvKey);
-        return jsonResponse({ ok: true, claimed: false, tagId: cleanId });
+        return jsonResponse({ ok: true, claimed: false, tagId: parsed.fullTagId });
       }
 
+      // Block claiming if base ID is already claimed under ANY hardware suffix
       if (action === "claim" && existing) {
-        return jsonResponse({ error: "This wearable is already linked to an account." }, 409);
+        return jsonResponse({ error: "This wearable ID is already claimed and locked." }, 409);
+      }
+
+      // Block updates if URL hardware suffix was tampered with
+      if (existing && existing.lockedSuffix && parsed.suffix && existing.lockedSuffix !== parsed.suffix) {
+        return jsonResponse({
+          error: `Hardware mismatch: this wearable is locked as a ${existing.hardware || ("NightTap " + existing.lockedSuffix)}.`
+        }, 403);
       }
 
       if (action === "claim" || action === "update") {
         const payload = data || {};
+        const lockedSuffix = (existing && existing.lockedSuffix) || parsed.suffix || "";
+        const lockedHardware = (existing && existing.hardware) || parsed.hardware || payload.hardware || "NightTap Ring";
         const primaryPhone = payload.phone || (existing && existing.phone) || "";
+
         const updatedRecord = {
           ...(existing || {}),
           ...payload,
-          tagId: cleanId,
+          tagId: (existing && existing.tagId) || parsed.fullTagId,
+          baseCode: parsed.baseCode,
+          lockedSuffix,
+          hardware: lockedHardware,
           status: payload.status || (existing && existing.status) || "active",
           phone: primaryPhone,
           maskedPhone: payload.maskedPhone || maskPhone(primaryPhone),
@@ -149,12 +208,21 @@ export default {
         };
 
         await env.NIGHTTAP_TAGS.put(kvKey, JSON.stringify(updatedRecord));
-        return jsonResponse({ ok: true, claimed: true, tagId: cleanId, status: updatedRecord.status });
+        return jsonResponse({
+          ok: true,
+          claimed: true,
+          tagId: updatedRecord.tagId,
+          hardware: lockedHardware,
+          status: updatedRecord.status
+        });
       }
 
       return jsonResponse({ error: "Unsupported action." }, 400);
     }
 
+    // ---------------------------------------------------------
+    // 3. POST /api/send-code -> Email 6-Digit Code via Resend
+    // ---------------------------------------------------------
     if (path === "/api/send-code" && request.method === "POST") {
       let body;
       try {
@@ -221,6 +289,9 @@ export default {
       return jsonResponse({ ok: true, sent: true });
     }
 
+    // ---------------------------------------------------------
+    // 4. POST /api/verify-code -> Check 6-Digit Code Against KV
+    // ---------------------------------------------------------
     if (path === "/api/verify-code" && request.method === "POST") {
       let body;
       try {
@@ -252,7 +323,7 @@ export default {
       return jsonResponse({ ok: true });
     }
 
-    // Serve index.html and static assets automatically from your GitHub repo!
+    // Serve index.html and static assets from GitHub repo
     return env.ASSETS.fetch(request);
   }
 };
