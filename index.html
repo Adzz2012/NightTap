@@ -2459,3 +2459,264 @@ route();
   }
 })();
 </script>
+<script>
+// === BATCH 5 (UPDATE 8): "Finish Setting Up NightTap" Add-to-Home-Screen Visual Guide (8s per step) ===
+(function () {
+  const oldOv = document.getElementById('ntA2hsOv');
+  if (oldOv) oldOv.remove();
+
+  const st = document.createElement('style');
+  st.textContent = `
+    #ntA2hsOv{position:fixed;inset:0;background:rgba(3,5,10,0.88);backdrop-filter:blur(8px);z-index:1250;display:none;align-items:center;justify-content:center;padding:14px}
+    #ntA2hsOv.show{display:flex}
+    .nt-a2-card{background:#0f172a;border:1.5px solid #10b981;border-radius:18px;width:100%;max-width:410px;max-height:92vh;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:11px;box-shadow:0 16px 40px rgba(0,0,0,0.65)}
+    .nt-os-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#090d16;padding:4px;border-radius:11px;border:1px solid #1f293d}
+    .nt-os-btn{border:none;border-radius:8px;padding:9px 8px;font-size:.8rem;font-weight:800;cursor:pointer;background:transparent;color:#94a3b8;transition:all .25s}
+    .nt-os-btn.on{background:#10b981;color:#042f2e;box-shadow:0 0 12px rgba(16,185,129,0.4)}
+    .nt-phone-sim{background:#050811;border:2px solid #334155;border-radius:18px;padding:12px;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:9px}
+    .nt-sim-bar{display:flex;align-items:center;justify-content:space-between;background:#1e293b;border-radius:9px;padding:8px 10px;font-size:.75rem;color:#cbd5e1;position:relative}
+    .nt-sim-menu{background:#121826;border:1px solid #334155;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:7px}
+    .nt-sim-item{padding:8px 10px;border-radius:7px;background:#0b1120;border:1px solid #1f293d;font-size:.77rem;font-weight:700;color:#e2e8f0;display:flex;align-items:center;justify-content:space-between;transition:all .45s ease}
+    .nt-sim-item.lit,.nt-sim-ico.lit{border-color:#fbbf24!important;background:rgba(251,191,36,0.24)!important;color:#fef08a!important;box-shadow:0 0 16px rgba(251,191,36,0.7);transform:scale(1.02)}
+    .nt-sim-ico{padding:5px 9px;border-radius:6px;border:1px solid transparent;font-weight:900;transition:all .45s ease}
+    .nt-finger{position:absolute;font-size:1.45rem;pointer-events:none;transition:all 1.1s cubic-bezier(.22,.9,.32,1);filter:drop-shadow(0 3px 6px rgba(0,0,0,0.85));z-index:5}
+    .nt-step-pill{background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.4);color:#6ee7b7;border-radius:9px;padding:9px 11px;font-size:.8rem;font-weight:700;line-height:1.42}
+    .nt-prog-track{height:4px;background:#1e293b;border-radius:999px;overflow:hidden}
+    .nt-prog-fill{height:100%;width:0%;background:#10b981;transition:width 8s linear}
+    .nt-ai-box{background:#090d16;border:1px solid #334155;border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:7px}
+    .nt-prompt-preview{background:#050811;border:1px dashed #475569;border-radius:8px;padding:8px;font-size:.73rem;color:#cbd5e1;line-height:1.38;user-select:all}
+  `;
+  document.head.appendChild(st);
+
+  const ov = document.createElement('div');
+  ov.id = 'ntA2hsOv';
+  ov.innerHTML = `
+    <div class="nt-a2-card">
+      <div class="between">
+        <div class="row">
+          <div class="logo">📲</div>
+          <div>
+            <h3 style="font-size:.98rem;color:#fff">Finish Setting Up NightTap</h3>
+            <span class="sub">Add to Home Screen for 1-tap full-screen access</span>
+          </div>
+        </div>
+        <button type="button" id="ntA2hsCloseTop" class="btn" style="padding:6px 10px;font-size:.74rem">Skip</button>
+      </div>
+
+      <p class="sub" style="color:#e2e8f0">Select your phone type below to watch the step-by-step visual demo (8 seconds per step) so NightTap opens like a real full-screen app:</p>
+
+      <div class="nt-os-tabs">
+        <button type="button" id="ntOsApple" class="nt-os-btn on">🍎 Apple (iPhone / Safari)</button>
+        <button type="button" id="ntOsAndroid" class="nt-os-btn">🤖 Android / Samsung</button>
+      </div>
+
+      <div id="ntPhoneSim" class="nt-phone-sim"></div>
+
+      <div class="row">
+        <button type="button" id="ntReplayDemoBtn" class="btn b" style="flex:1;font-size:.78rem">↻ Replay Visual Demo</button>
+        <button type="button" id="ntA2hsDoneBtn" class="btn g" style="flex:1;font-size:.78rem">✓ I'm Ready</button>
+      </div>
+
+      <div class="nt-ai-box">
+        <strong style="font-size:.78rem;color:#fbbf24">🤖 Still unsure? Copy &amp; paste this prompt into any AI:</strong>
+        <div class="g2">
+          <button type="button" id="ntCopyAppleAiBtn" class="btn" style="font-size:.73rem;border:1px solid #475569">📋 Copy Apple AI Prompt</button>
+          <button type="button" id="ntCopyAndroidAiBtn" class="btn" style="font-size:.73rem;border:1px solid #475569">📋 Copy Android / Samsung AI Prompt</button>
+        </div>
+        <div id="ntAiPromptText" class="nt-prompt-preview"></div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(ov);
+
+  const AI_PROMPTS = {
+    apple: 'How do I add a website or web app to my iPhone home screen using Safari so it opens full-screen as a single clickable app icon? Give me simple step-by-step instructions.',
+    android: 'How do I add a website or web app to my Android or Samsung Galaxy home screen (using Chrome or Samsung Internet) so it opens full-screen as a single clickable app icon? Give me simple step-by-step instructions.'
+  };
+
+  let currentOs = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ? 'apple' : 'android';
+  let demoTimers = [];
+
+  function clearDemoTimers() {
+    demoTimers.forEach(t => clearTimeout(t));
+    demoTimers = [];
+  }
+
+  function animateStepProgress() {
+    const bar = document.getElementById('ntSimProg');
+    if (!bar) return;
+    bar.style.transition = 'none';
+    bar.style.width = '0%';
+    void bar.offsetWidth;
+    bar.style.transition = 'width 8s linear';
+    bar.style.width = '100%';
+  }
+
+  function runVisualDemo(os) {
+    clearDemoTimers();
+    currentOs = os;
+
+    document.getElementById('ntOsApple').classList.toggle('on', os === 'apple');
+    document.getElementById('ntOsAndroid').classList.toggle('on', os === 'android');
+    document.getElementById('ntAiPromptText').textContent = AI_PROMPTS[os];
+
+    const sim = document.getElementById('ntPhoneSim');
+
+    if (os === 'apple') {
+      sim.innerHTML = `
+        <div class="nt-step-pill" id="ntSimCaption"><strong>Step 1 of 3:</strong> Open NightTap in <strong>Safari</strong> and tap the <strong>Share (⬆️)</strong> icon at the bottom of your screen.</div>
+        <div class="nt-prog-track"><div id="ntSimProg" class="nt-prog-fill"></div></div>
+        <div class="nt-sim-menu">
+          <div class="nt-sim-item" id="ntSimRow1"><span>➕ Add to Home Screen</span><span>📲</span></div>
+          <div class="nt-sim-item" id="ntSimRow2"><span>✅ Tap "Add" (Top Right)</span><span>🌙</span></div>
+        </div>
+        <div class="nt-sim-bar">
+          <span>◀ &nbsp; ▶</span>
+          <span id="ntSimShare" class="nt-sim-ico">⬆️ Share</span>
+          <span>📖 &nbsp; 📑</span>
+        </div>
+        <div id="ntSimFinger" class="nt-finger" style="bottom:10px;left:46%">👆</div>
+      `;
+
+      const finger = document.getElementById('ntSimFinger');
+      const cap = document.getElementById('ntSimCaption');
+      const share = document.getElementById('ntSimShare');
+      const r1 = document.getElementById('ntSimRow1');
+      const r2 = document.getElementById('ntSimRow2');
+
+      // Step 1 (0s -> 8s)
+      demoTimers.push(setTimeout(() => {
+        share.classList.add('lit');
+        animateStepProgress();
+      }, 150));
+
+      // Step 2 (8s -> 16s)
+      demoTimers.push(setTimeout(() => {
+        share.classList.remove('lit');
+        finger.style.bottom = '102px';
+        finger.style.left = '68%';
+        r1.classList.add('lit');
+        cap.innerHTML = '<strong>Step 2 of 3:</strong> Scroll down the Safari share sheet and tap <strong>"Add to Home Screen"</strong>.';
+        animateStepProgress();
+      }, 8150));
+
+      // Step 3 (16s -> 24s)
+      demoTimers.push(setTimeout(() => {
+        r1.classList.remove('lit');
+        finger.style.bottom = '60px';
+        finger.style.left = '72%';
+        r2.classList.add('lit');
+        cap.innerHTML = '<strong>Step 3 of 3:</strong> Tap <strong>"Add"</strong> in the top-right corner — NightTap is now a 1-tap full-screen app on your iPhone!';
+        animateStepProgress();
+      }, 16150));
+    } else {
+      sim.innerHTML = `
+        <div class="nt-step-pill" id="ntSimCaption"><strong>Step 1 of 3:</strong> On <strong>Samsung / Android</strong>, tap the <strong>Menu (⋮ or ≡)</strong> button in Chrome or Samsung Internet.</div>
+        <div class="nt-prog-track"><div id="ntSimProg" class="nt-prog-fill"></div></div>
+        <div class="nt-sim-bar">
+          <span>🔒 nighttap.app</span>
+          <span id="ntSimMenuBtn" class="nt-sim-ico">⋮ Menu</span>
+        </div>
+        <div class="nt-sim-menu">
+          <div class="nt-sim-item" id="ntSimRow1"><span>📲 Add to Home screen / Install app</span><span>➕</span></div>
+          <div class="nt-sim-item" id="ntSimRow2"><span>✅ Tap "Add" / "Install" to confirm</span><span>🌙</span></div>
+        </div>
+        <div id="ntSimFinger" class="nt-finger" style="top:64px;right:18px">👆</div>
+      `;
+
+      const finger = document.getElementById('ntSimFinger');
+      const cap = document.getElementById('ntSimCaption');
+      const menuBtn = document.getElementById('ntSimMenuBtn');
+      const r1 = document.getElementById('ntSimRow1');
+      const r2 = document.getElementById('ntSimRow2');
+
+      // Step 1 (0s -> 8s)
+      demoTimers.push(setTimeout(() => {
+        menuBtn.classList.add('lit');
+        animateStepProgress();
+      }, 150));
+
+      // Step 2 (8s -> 16s)
+      demoTimers.push(setTimeout(() => {
+        menuBtn.classList.remove('lit');
+        finger.style.top = '116px';
+        finger.style.right = '28px';
+        r1.classList.add('lit');
+        cap.innerHTML = '<strong>Step 2 of 3:</strong> Tap <strong>"Add to Home screen"</strong> (or <strong>"Add page to → Home screen"</strong> on Samsung Internet).';
+        animateStepProgress();
+      }, 8150));
+
+      // Step 3 (16s -> 24s)
+      demoTimers.push(setTimeout(() => {
+        r1.classList.remove('lit');
+        finger.style.top = '158px';
+        finger.style.right = '28px';
+        r2.classList.add('lit');
+        cap.innerHTML = '<strong>Step 3 of 3:</strong> Tap <strong>"Add"</strong> — NightTap now sits on your Samsung / Android Home Screen as a 1-tap full-screen app!';
+        animateStepProgress();
+      }, 16150));
+    }
+  }
+
+  function copyPromptForOs(os) {
+    runVisualDemo(os);
+    const txt = AI_PROMPTS[os];
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).catch(() => {});
+    }
+    if (typeof toast === 'function') {
+      toast('📋 ' + (os === 'apple' ? 'Apple' : 'Android / Samsung') + ' AI prompt copied — paste into any AI!');
+    }
+  }
+
+  window.openAddToHomeGuide = function () {
+    ov.classList.add('show');
+    runVisualDemo(currentOs);
+  };
+
+  function closeAddToHomeGuide() {
+    clearDemoTimers();
+    ov.classList.remove('show');
+  }
+
+  document.getElementById('ntOsApple').onclick = () => runVisualDemo('apple');
+  document.getElementById('ntOsAndroid').onclick = () => runVisualDemo('android');
+  document.getElementById('ntReplayDemoBtn').onclick = () => runVisualDemo(currentOs);
+  document.getElementById('ntA2hsCloseTop').onclick = closeAddToHomeGuide;
+  document.getElementById('ntA2hsDoneBtn').onclick = closeAddToHomeGuide;
+  document.getElementById('ntCopyAppleAiBtn').onclick = () => copyPromptForOs('apple');
+  document.getElementById('ntCopyAndroidAiBtn').onclick = () => copyPromptForOs('android');
+
+  // Always open right after the ClearSignal intro splash finishes (11.6s)
+  const origSplash = window.runActivationSplash;
+  if (typeof origSplash === 'function' && !origSplash._ntA2hsWrap) {
+    window.runActivationSplash = function () {
+      const res = origSplash.apply(this, arguments);
+      setTimeout(() => {
+        window.openAddToHomeGuide();
+      }, 11600);
+      return res;
+    };
+    window.runActivationSplash._ntA2hsWrap = true;
+  }
+
+  // Also keep the manual button inside #vSetup so users can reopen anytime
+  function injectSetupGuideButton() {
+    const vSetup = document.getElementById('vSetup');
+    if (!vSetup || document.getElementById('ntOpenA2hsSetupBtn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'ntOpenA2hsSetupBtn';
+    btn.className = 'btn b full';
+    btn.textContent = '📲 How to Add NightTap to Home Screen (Apple / Samsung)';
+    btn.onclick = () => window.openAddToHomeGuide();
+    vSetup.insertBefore(btn, vSetup.firstChild);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', injectSetupGuideButton);
+  } else {
+    injectSetupGuideButton();
+  }
+})();
+</script>
