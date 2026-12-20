@@ -3502,90 +3502,136 @@ route();
 })();
 </script>
 <script>
-// === BATCH 9C (UPDATED): Emergency ICE Lock-Screen Card Generator + Clear Explanation ===
-(function () {
-  function initIceCardGenerator() {
-    const vMed = document.getElementById('vMed');
-    if (!vMed || document.getElementById('ntIceCardBox')) return;
+async function downloadLockScreenCard() {
+  // 1. Pull user data from your NightTap state/localStorage
+  const data = (typeof getData === "function" ? getData() : {}) || {};
+  const primary = (data.contacts && data.contacts[0]) || { name: data.priName || "Trusted Contact", phone: data.priPhone || "Not Set" };
+  const ownerName = data.firstName || data.username || "NightTap User";
+  const tagId = data.tagId || new URLSearchParams(window.location.search).get("tap") || "NT-PRO-2026";
+  const medInfo = (data.med && (data.med.allergies || data.med.conditions || data.med.blood))
+    ? [data.med.blood ? `Blood: ${data.med.blood}` : "", data.med.allergies ? `Allergies: ${data.med.allergies}` : "", data.med.conditions || ""].filter(Boolean).join(" • ")
+    : "Tap NightTap Wearable for Live GPS & Medical Info";
 
-    const box = document.createElement('div');
-    box.id = 'ntIceCardBox';
-    box.className = 'box';
-    box.style.cssText = 'border-color:#38bdf8;background:rgba(56,189,248,0.07);margin-top:4px';
-    box.innerHTML =
-      '<div class="between">' +
-        '<strong style="font-size:.86rem;color:#7dd3fc">🪪 Emergency Lock-Screen Card (ICE)</strong>' +
-        '<span class="badge ok">Wallpaper</span>' +
-      '</div>' +
-      '<p class="sub" style="color:#e2e8f0"><strong>What is this?</strong> Generates a custom phone wallpaper image showing your <strong>allergies, medical conditions, blood type, and primary emergency contact</strong>. Set it as your phone\'s Lock Screen before heading out so paramedics or responders can view critical medical info immediately—even if your phone is locked.</p>' +
-      '<button type="button" id="ntGenIceCardBtn" class="btn full" style="background:#0284c7;color:#ffffff;font-weight:800">🪪 Create &amp; Download ICE Lock-Screen Card (PNG)</button>';
+  // 2. Create high-res 9:19.5 Lock Screen Wallpaper Canvas (1080 x 2340)
+  const canvas = document.createElement("canvas");
+  canvas.width = 1080;
+  canvas.height = 2340;
+  const ctx = canvas.getContext("2d");
 
-    vMed.appendChild(box);
+  // Background gradient
+  const bg = ctx.createLinearGradient(0, 0, 0, 2340);
+  bg.addColorStop(0, "#050811");
+  bg.addColorStop(0.5, "#0b1222");
+  bg.addColorStop(1, "#050811");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1080, 2340);
 
-    document.getElementById('ntGenIceCardBtn').onclick = function () {
-      const canvas = document.createElement('canvas');
-      canvas.width = 900;
-      canvas.height = 1600;
-      const ctx = canvas.getContext('2d');
+  // Leave top 720px clear for iPhone/Android Lock Screen Clock & Date!
+  // Emergency Card Container (y: 780 to 1880)
+  const cardX = 75, cardY = 780, cardW = 930, cardH = 1060, r = 48;
+  ctx.fillStyle = "#111827";
+  ctx.beginPath();
+  ctx.roundRect(cardX, cardY, cardW, cardH, r);
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = "#ef4444";
+  ctx.stroke();
 
-      ctx.fillStyle = '#090d16';
-      ctx.fillRect(0, 0, 900, 1600);
+  // Red Emergency Header Banner
+  ctx.fillStyle = "#dc2626";
+  ctx.beginPath();
+  ctx.roundRect(cardX, cardY, cardW, 140, [r, r, 0, 0]);
+  ctx.fill();
 
-      // Header band
-      ctx.fillStyle = '#b91c1c';
-      ctx.fillRect(60, 260, 780, 110);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 42px sans-serif';
-      ctx.fillText('🚨 IN CASE OF EMERGENCY (ICE)', 95, 330);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "800 44px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("🚨 IN CASE OF EMERGENCY", 540, cardY + 86);
 
-      // Card body
-      ctx.fillStyle = '#121826';
-      ctx.fillRect(60, 370, 780, 760);
+  // Card Content
+  ctx.textAlign = "left";
+  const leftPad = cardX + 60;
 
-      const userName = (typeof S !== 'undefined' && S.user && (S.user.firstName || S.user.username)) || 'NightTap Wearer';
-      const priName = (document.getElementById('sPriName')?.value || (typeof S !== 'undefined' && S.priName) || 'Trusted Contact');
-      const priPhone = (document.getElementById('sPriPhone')?.value || (typeof S !== 'undefined' && S.priPhone) || 'Not set');
-      const allergy = document.getElementById('medAllergy')?.value || 'None listed';
-      const cond = document.getElementById('medCond')?.value || 'None listed';
-      const meds = document.getElementById('medMeds')?.value || 'None listed';
-      const notes = document.getElementById('medNotes')?.value || 'None';
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "700 30px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText("WEARER NAME", leftPad, cardY + 220);
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "800 54px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText(ownerName, leftPad, cardY + 285);
 
-      const rows = [
-        ['WEARER:', userName],
-        ['EMERGENCY CONTACT:', priName + ' (' + priPhone + ')'],
-        ['ALLERGIES:', allergy],
-        ['CONDITIONS:', cond],
-        ['MEDICATIONS:', meds],
-        ['BLOOD / NOTES:', notes]
-      ];
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "700 30px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText("EMERGENCY CONTACT (ICE)", leftPad, cardY + 390);
+  ctx.fillStyle = "#10b981";
+  ctx.font = "800 52px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText(primary.name || "Trusted Contact", leftPad, cardY + 455);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "700 48px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText(primary.phone || "No number saved", leftPad, cardY + 520);
 
-      let y = 455;
-      rows.forEach(([lbl, val]) => {
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = 'bold 26px sans-serif';
-        ctx.fillText(lbl, 95, y);
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = 'bold 34px sans-serif';
-        ctx.fillText(String(val).slice(0, 38), 95, y + 42);
-        y += 112;
-      });
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "700 30px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText("MEDICAL / SAFETY NOTES", leftPad, cardY + 625);
+  ctx.fillStyle = "#fde68a";
+  ctx.font = "600 34px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText(medInfo.slice(0, 44), leftPad, cardY + 680);
 
-      const link = document.createElement('a');
-      link.download = 'NightTap-ICE-LockScreen.png';
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-      if (typeof toast === 'function') toast('🪪 ICE Card saved — set it as your Lock Screen wallpaper!');
-    };
-  }
+  // Footer inside card
+  ctx.fillStyle = "#1e293b";
+  ctx.beginPath();
+  ctx.roundRect(cardX + 45, cardY + 760, cardW - 90, 230, 28);
+  ctx.fill();
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initIceCardGenerator);
-  } else {
-    initIceCardGenerator();
-  }
-})();
-</script>
-<script>
+  ctx.fillStyle = "#10b981";
+  ctx.font = "800 36px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("🛡️ Protected by NightTap", 540, cardY + 840);
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "500 30px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText("Tap phone to wearer's NightTap ring/bracelet", 540, cardY + 895);
+  ctx.fillStyle = "#64748b";
+  ctx.font = "700 26px monospace";
+  ctx.fillText(`ID: ${tagId}`, 540, cardY + 950);
+
+  // 3. Convert Canvas to PNG Blob & Trigger Cross-Platform Save
+  canvas.toBlob(async (blob) => {
+    if (!blob) return;
+    const file = new File([blob], "NightTap-Emergency-LockScreen.png", { type: "image/png" });
+
+    // iPhone (iOS 15+) & Modern Android Share Sheet -> "Save Image" straight to Photos
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: "NightTap Emergency Lock Screen",
+          text: "Tap 'Save Image' and set this as your phone's Lock Screen wallpaper."
+        });
+        return;
+      } catch (err) {
+        // User cancelled share or browser blocked; fall through to direct download/preview
+      }
+    }
+
+    // Android Chrome & Desktop Direct Download
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "NightTap-Emergency-LockScreen.png";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+
+    // Fallback Preview Modal for older iOS browsers so user can long-press -> Save to Photos
+    const preview = document.createElement("div");
+    preview.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;color:#fff;";
+    preview.innerHTML = `
+      <p style="font-weight:800;font-size:1rem;margin-bottom:10px;">📱 Hold Image Below &amp; Tap "Save to Photos"</p>
+      <img src="${url}" style="max-height:72vh;border-radius:20px;border:2px solid #ef4444;" />
+      <button onclick="this.parentElement.remove()" style="margin-top:14px;background:#10b981;color:#022c22;border:none;padding:12px 24px;border-radius:12px;font-weight:800;">Done</button>
+    `;
+    document.body.appendChild(preview);
+  }, "image/png");
+}
 // === BATCH 9D (CONTINUOUS TOGGLE + OVERDUE AUTO-TRIGGER): Ear-Piercing Siren & Strobe ===
 (function () {
   const oldStrobe = document.getElementById('ntStrobe');
