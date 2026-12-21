@@ -4653,6 +4653,104 @@ route();
   }
 })();
 </script>
+<script>
+// === ADDITIVE UPGRADE (PART F): Pre-Scan "? Help" Only + Auth-Gated "☰ Menu" Until Signed In ===
+(function () {
+  function isUserSignedIn() {
+    try {
+      return !!(typeof S !== 'undefined' && S && S.trusted && S.user);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function isOnPreScanGate() {
+    // True when user has not scanned NFC / has no URL token and is still on the initial "Tap Official NightTap" gate screen
+    var gate = document.getElementById('scrGate') || document.getElementById('scrLanding');
+    var auth = document.getElementById('scrAuth');
+    var app  = document.getElementById('scrApp');
+    if (isUserSignedIn()) return false;
+    if (app && !app.classList.contains('hidden') && app.style.display !== 'none') return false;
+    if (auth && !auth.classList.contains('hidden') && auth.style.display !== 'none') return false;
+    return true;
+  }
+
+  function sendToSignInScreen(featureName) {
+    if (typeof window.closeTopMenu === 'function') window.closeTopMenu();
+    if (typeof window.closeNightTapHub === 'function') window.closeNightTapHub();
+
+    // Navigate directly to your Sign-In / Log-In screen (#scrAuth)
+    if (typeof show === 'function' && document.getElementById('scrAuth')) {
+      show('scrAuth');
+    } else {
+      var auth = document.getElementById('scrAuth');
+      if (auth) {
+        document.querySelectorAll('.scr, [id^="scr"]').forEach(function (s) { s.classList.add('hidden'); });
+        auth.classList.remove('hidden');
+      }
+    }
+
+    if (typeof toast === 'function') {
+      toast('Sign in to your NightTap account to unlock ' + (featureName || 'this feature'));
+    }
+  }
+
+  // 1. Dynamically switch top-right corner button between "? Help" (pre-scan) and "☰ Menu" (sign-in & dashboard)
+  function syncCornerButtonState() {
+    var btn = document.getElementById('helpCornerBtn');
+    if (!btn) return;
+
+    if (isOnPreScanGate()) {
+      // Pre-scan screen: strictly "? Help" only (no menu) so secret codes & guides are accessible
+      if (btn.dataset.ntCornerMode !== 'help') {
+        btn.textContent = '? Help';
+        btn.setAttribute('onclick', 'if(typeof toggleSupport==="function")toggleSupport()');
+        btn.dataset.ntCornerMode = 'help';
+      }
+      if (typeof window.closeTopMenu === 'function') window.closeTopMenu();
+    } else {
+      // Sign-in screen & signed-in dashboard: show "☰ Menu"
+      if (btn.dataset.ntCornerMode !== 'menu') {
+        btn.textContent = '☰ Menu';
+        btn.setAttribute('onclick', 'window.toggleTopMenu(event)');
+        btn.dataset.ntCornerMode = 'menu';
+      }
+    }
+  }
+
+  // 2. Intercept clicks on any restricted feature before sign-in (leaving Help, Guides & Codes unlocked)
+  document.addEventListener('click', function (e) {
+    if (isUserSignedIn()) return;
+
+    var menuItem = e.target.closest('#ntMenuDrop .nt-mitem');
+    if (menuItem) {
+      var label = (menuItem.textContent || '').trim();
+      // Always allow Help, Guides & Codes (search bar + fact cards) and menu side toggle
+      if (/Help,\s*Guides|Move Menu/i.test(label)) return;
+
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      sendToSignInScreen(label.replace(/[→⇄#◐↻]/g, '').trim());
+      return;
+    }
+
+    // Also block direct clicks on gated dashboard/hub actions if someone isn't signed in yet
+    var gatedBtn = e.target.closest('#ntHomeSirenCard button, #ntHubOv a, #ntHubOv button');
+    if (gatedBtn && !/Close/i.test(gatedBtn.textContent || '')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      sendToSignInScreen('NightTap features');
+    }
+  }, true);
+
+  syncCornerButtonState();
+  setInterval(syncCornerButtonState, 400);
+})();
+</script>
+
+
+
+
 
 
 
