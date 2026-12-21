@@ -4527,6 +4527,47 @@ route();
   if (typeof S !== 'undefined' && S.trusted && S.user) window.openConnectivityNotice(false);
 })();
 </script>
+<script>
+// === BATCH 10 CSS & LAYOUT RECOVERY PATCH ===
+(function () {
+  if (!document.getElementById('ntBatch10RecoveryCss')) {
+    const css = document.createElement('style');
+    css.id = 'ntBatch10RecoveryCss';
+    css.textContent = [
+      '@keyframes ntConnPulse{0%,100%{border-color:#f59e0b;box-shadow:0 0 18px rgba(245,158,11,.45)}50%{border-color:#ef4444;box-shadow:0 0 32px rgba(239,68,68,.85)}}',
+      '#ntConnGateOv{position:fixed!important;inset:0!important;background:rgba(3,5,10,.94)!important;backdrop-filter:blur(10px);z-index:1400!important;display:none;align-items:center;justify-content:center;padding:16px}',
+      '#ntConnGateOv.show{display:flex!important}',
+      '.nt-conn-card{background:#0f172a!important;border:2.5px solid #f59e0b!important;border-radius:20px;width:100%;max-width:400px;padding:18px;display:flex;flex-direction:column;gap:11px;animation:ntConnPulse 2s ease-in-out infinite;box-sizing:border-box}',
+      '.nt-conn-card.hc{background:#000!important;color:#fff!important;border:3px solid #fff!important;animation:none!important}',
+      '.nt-conn-card.hc p,.nt-conn-card.hc span{color:#fff!important;font-weight:700!important}',
+      '.help-corner.pos-left{right:auto!important;left:12px!important}',
+      '#ntMenuDrop{position:fixed!important;top:52px!important;right:12px!important;width:265px!important;background:#0f172a!important;border:1.5px solid #334155!important;border-radius:16px;padding:8px;z-index:1350!important;display:none;flex-direction:column;gap:6px;box-shadow:0 18px 42px rgba(0,0,0,.9)}',
+      '#ntMenuDrop.pos-left{right:auto!important;left:12px!important}',
+      '#ntMenuDrop.show{display:flex!important}',
+      '.nt-mitem{background:#090d16!important;border:1px solid #1f293d!important;border-radius:11px!important;padding:10px 11px!important;color:#f8fafc!important;font-size:.79rem!important;font-weight:700!important;text-align:left;cursor:pointer;display:flex!important;align-items:center;justify-content:space-between;gap:8px;width:100%;appearance:none;-webkit-appearance:none}',
+      '.nt-mitem-left{display:flex;align-items:center;gap:8px;color:#f8fafc!important}',
+      '#ntHubOv{position:fixed!important;inset:0!important;background:rgba(5,8,17,.96)!important;z-index:1380!important;display:none;justify-content:center;overflow-y:auto;padding:14px}',
+      '#ntHubOv.show{display:flex!important}',
+      '.nt-hub-wrap{width:100%;max-width:440px;display:flex;flex-direction:column;gap:11px;padding-bottom:44px}',
+      '.nt-pcard{background:#121826!important;border:1.5px solid #1f293d!important;border-radius:18px;overflow:hidden;display:flex;flex-direction:column}',
+      '.nt-pcard-banner{padding:14px 15px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(255,255,255,.1)}',
+      '.nt-brand-lockup{display:flex;align-items:center;gap:11px}',
+      '.nt-brand-mark{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-weight:900;flex-shrink:0;border:1px solid rgba(255,255,255,.22)}',
+      '.nt-pcard-brand{font-size:1.05rem;font-weight:900;color:#fff}',
+      '.nt-pcard-subbrand{font-size:.7rem;font-weight:700;color:rgba(255,255,255,.8);margin-top:1px}',
+      '.nt-pcard-rank{background:rgba(9,13,22,.65);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:.64rem;font-weight:800;padding:4px 9px;border-radius:999px;text-transform:uppercase;white-space:nowrap}',
+      '.nt-pcard-body{padding:13px 15px;display:flex;flex-direction:column;gap:8px}',
+      '.nt-spec-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}',
+      '.nt-spec-pill{background:#0b1120;border:1px solid #1f293d;border-radius:9px;padding:6px 9px;font-size:.72rem;color:#94a3b8}',
+      '.nt-spec-pill strong{display:block;color:#f8fafc;font-size:.78rem;margin-top:1px}',
+      '.nt-scan-box{background:#0f172a;border:1.5px solid #10b981;border-radius:16px;padding:18px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center}',
+      '.nt-scan-track{width:100%;height:6px;background:#1e293b;border-radius:999px;overflow:hidden}',
+      '.nt-scan-fill{height:100%;width:100%;background:linear-gradient(90deg,#10b981,#3b82f6)}'
+    ].join('\n');
+    document.head.appendChild(css);
+  }
+})();
+</script>
 </body>
 </html>
 
