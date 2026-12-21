@@ -283,6 +283,54 @@ export default {
 
       return jsonResponse({ ok: true, sent: true });
     }
+    // ---------------------------------------------------------
+    // 3B. POST /api/submit-item — Verify HTTPS Link & Email Submission
+    // ---------------------------------------------------------
+    if (path === "/api/submit-item" && request.method === "POST") {
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return jsonResponse({ error: "Invalid JSON payload." }, 400);
+      }
+
+      const name = String(body?.name || "").trim().slice(0, 100);
+      const itemUrl = String(body?.url || "").trim();
+      const desc = String(body?.desc || "").trim().slice(0, 400);
+
+      if (!name || !desc || !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}/i.test(itemUrl)) {
+        return jsonResponse({ error: "Valid name, description, and https:// URL required." }, 400);
+      }
+
+      // Verify the submitted website actually responds online
+      try {
+        const check = await fetch(itemUrl, { method: "HEAD", redirect: "follow" });
+        if (!check.ok && check.status >= 400) {
+          return jsonResponse({ error: "Website link returned an error (" + check.status + ")." }, 400);
+        }
+      } catch {
+        return jsonResponse({ error: "Could not reach that website URL to verify it." }, 400);
+      }
+
+      if (env.RESEND_API_KEY && env.ADMIN_EMAIL) {
+        const fromAddress = env.SENDER_EMAIL || "NightTap Store <verify@nighttap.co.uk>";
+        await fetch("https://resend.com", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${env.RESEND_API_KEY}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            from: fromAddress,
+            to: [env.ADMIN_EMAIL],
+            subject: `New NightTap Safety Item Submission: ${name}`,
+            html: `<p><strong>Product:</strong> ${name}</p><p><strong>Verified URL:</strong> <a href="${itemUrl}">${itemUrl}</a></p><p><strong>Description:</strong> ${desc}</p>`
+          })
+        });
+      }
+
+      return jsonResponse({ ok: true, verified: true });
+    }
 
     // ---------------------------------------------------------
     // 4. POST /api/verify-code -> Check 6-Digit Code Against KV
