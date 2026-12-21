@@ -4436,6 +4436,223 @@ route();
   if (typeof S !== 'undefined' && S.trusted && S.user) window.openConnectivityNotice(false);
 })();
 </script>
+<script>
+// === ADDITIVE UPGRADE (PART C): Fake-Call iOS/Samsung Calculator Sync + Per-Device Camera Flash Privacy Modal ===
+(function () {
+  var CAM_SKIP_WARN_KEY = 'nighttap.cam_skip_warn.v1';
+  var CAM_TORCH_OFF_KEY = 'nighttap.cam_torch_off.v1';
+  var SOS_PATTERN = [220,180,220,180,220,420, 620,180,620,180,620,420, 220,180,220,180,220,950];
+
+  // 1. DETECT USER'S SELECTED PHONE UI FROM FAKE INCOMING CALL / SETUP (iPhone vs Samsung)
+  function detectSelectedPhoneUi() {
+    var raw = '';
+    if (typeof S !== 'undefined' && S) {
+      raw = String(S.style || S.callStyle || S.phoneStyle || S.device || '');
+    }
+    if (!raw) {
+      var sel = document.querySelector('#setStyle, #callStyle, #fakeStyle, select[id*="Style"], select[id*="style"]');
+      if (sel && sel.value) raw = String(sel.value);
+    }
+    if (!raw) {
+      raw = String(localStorage.getItem('nighttap.style') || localStorage.getItem('nighttap.call_style') || '');
+    }
+    if (/sam|android|galaxy|oneui/i.test(raw)) return 'sam';
+    if (/ios|iphone|apple/i.test(raw)) return 'ios';
+    return /iPhone|iPad|iPod|Mac/i.test(navigator.userAgent || '') ? 'ios' : 'sam';
+  }
+
+  // Wrap NT_openStealthCalc so it always applies the exact iPhone/Samsung UI selected for Fake Call
+  var origOpenCalc = window.NT_openStealthCalc;
+  if (typeof origOpenCalc === 'function') {
+    window.NT_openStealthCalc = function () {
+      origOpenCalc.apply(this, arguments);
+      var calcOv = document.getElementById('ntStealthCalc');
+      if (calcOv && calcOv.classList.contains('show')) {
+        calcOv.className = 'show ' + detectSelectedPhoneUi();
+      }
+    };
+  }
+
+  // Also sync live if the user changes iPhone/Samsung inside Setup or Fake Call settings
+  document.addEventListener('change', function (e) {
+    if (!e.target) return;
+    var val = String(e.target.value || '');
+    if (/^(ios|sam|samsung|iphone)$/i.test(val)) {
+      var ui = /sam/i.test(val) ? 'sam' : 'ios';
+      localStorage.setItem('nighttap.call_style', ui);
+      var calcOv = document.getElementById('ntStealthCalc');
+      if (calcOv && calcOv.classList.contains('show')) {
+        calcOv.className = 'show ' + ui;
+      }
+    }
+  });
+
+  // 2. CAMERA FLASH PRIVACY NOTICE MODAL ("Don't ask me again" + "Screen Flash Only" Option)
+  var camModal = document.createElement('div');
+  camModal.id = 'ntCamPrivacyModal';
+  camModal.style.cssText =
+    'position:fixed;inset:0;background:rgba(3,5,10,0.93);backdrop-filter:blur(8px);z-index:1660;' +
+    'display:none;align-items:center;justify-content:center;padding:16px';
+  camModal.innerHTML =
+    '<div style="background:#0f172a;border:2px solid #f59e0b;border-radius:18px;width:100%;max-width:390px;padding:18px;display:flex;flex-direction:column;gap:12px">' +
+      '<div class="row" style="gap:10px">' +
+        '<div class="logo" style="border-color:#f59e0b;background:rgba(245,158,11,0.16)">' +
+          '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>' +
+        '</div>' +
+        '<div><span class="badge req">Camera Flash Notice</span><h2 style="font-size:1rem;margin-top:2px">Rear Flashlight Access</h2></div>' +
+      '</div>' +
+      '<p class="sub" style="color:#f8fafc;font-size:.83rem;line-height:1.48">' +
+        'NightTap accesses your camera <strong>solely for flash purposes</strong> to pulse your rear LED flashlight in SOS Morse code. <strong>NightTap does not record, capture, or store any footage.</strong>' +
+      '</p>' +
+      '<label style="display:flex;align-items:center;gap:8px;font-size:.8rem;color:#cbd5e1;cursor:pointer;background:#090d16;padding:9px 11px;border-radius:10px;border:1px solid #1f293d">' +
+        '<input type="checkbox" id="ntCamDontAskChk" style="width:17px;height:17px;accent-color:#10b981">' +
+        '<span>Don&#39;t ask me again on this device</span>' +
+      '</label>' +
+      '<button type="button" id="ntCamAllowTorchBtn" class="btn g full" style="font-weight:800">OK — Use Camera Torch &amp; Screen Flash</button>' +
+      '<button type="button" id="ntCamScreenOnlyBtn" class="btn b full">Screen Flash Only (Disable Camera Torch)</button>' +
+      '<button type="button" id="ntCamCancelBtn" class="btn full">Cancel</button>' +
+    '</div>';
+  document.body.appendChild(camModal);
+
+  var torchStream = null, morseTimer = null, morseRunning = false, beaconSoundOn = false;
+
+  async function startSosSession(useCameraTorch) {
+    if (morseRunning) return;
+    morseRunning = true;
+    beaconSoundOn = false;
+
+    var flash = document.createElement('div');
+    flash.id = 'ntSosScreenFlash';
+    flash.style.cssText =
+      'position:fixed;inset:0;z-index:1670;background:#ffffff;color:#000000;display:flex;flex-direction:column;' +
+      'align-items:center;justify-content:center;padding:24px;text-align:center;font-weight:900';
+    flash.innerHTML =
+      '<div style="font-size:2rem;letter-spacing:.06em">SOS MORSE BEACON</div>' +
+      '<div style="font-size:1.6rem;margin-top:6px;letter-spacing:4px">&bull; &bull; &bull; &mdash; &mdash; &mdash; &bull; &bull; &bull;</div>' +
+      '<p style="margin-top:8px;font-size:.86rem">' +
+        (useCameraTorch ? 'Rear LED torch + screen flashing (zero footage stored)' : 'Screen-only SOS flash active (camera torch disabled)') +
+      '</p>' +
+      '<div style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:300px;margin-top:22px">' +
+        '<button type="button" id="ntBeaconSoundBtn" style="padding:13px;border-radius:14px;border:2px solid #000;background:#1e293b;color:#fff;font-size:.95rem;font-weight:900;cursor:pointer">Add Piercing Sound</button>' +
+        '<button type="button" id="ntStopSosBtn" style="padding:14px;border-radius:14px;border:3px solid #000;background:#ef4444;color:#fff;font-size:1rem;font-weight:900;cursor:pointer">STOP SOS BEACON</button>' +
+      '</div>';
+    document.body.appendChild(flash);
+
+    document.getElementById('ntBeaconSoundBtn').onclick = function () {
+      beaconSoundOn = !beaconSoundOn;
+      this.textContent = beaconSoundOn ? 'Piercing Siren: ON' : 'Add Piercing Sound';
+      if (beaconSoundOn && typeof window.NT_startSiren === 'function') window.NT_startSiren();
+      else if (typeof window.NT_stopSiren === 'function') window.NT_stopSiren();
+    };
+    document.getElementById('ntStopSosBtn').onclick = window.NT_toggleSosBeacon;
+
+    var track = null;
+    if (useCameraTorch) {
+      try {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          torchStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          track = torchStream.getVideoTracks()[0];
+        }
+      } catch (e) {}
+    }
+
+    var step = 0;
+    function runStep() {
+      if (!morseRunning) return;
+      var isOn = step % 2 === 0;
+      var dur = SOS_PATTERN[step % SOS_PATTERN.length];
+      flash.style.background = isOn ? '#ffffff' : '#090d16';
+      flash.style.color = isOn ? '#000000' : '#ffffff';
+      if (track && track.applyConstraints) {
+        try { track.applyConstraints({ advanced: [{ torch: isOn }] }); } catch (e) {}
+      }
+      step++;
+      morseTimer = setTimeout(runStep, dur);
+    }
+    runStep();
+  }
+
+  window.NT_toggleSosBeacon = function () {
+    if (typeof window.closeTopMenu === 'function') window.closeTopMenu();
+    var existing = document.getElementById('ntSosScreenFlash');
+    if (morseRunning || existing) {
+      morseRunning = false;
+      clearTimeout(morseTimer);
+      if (beaconSoundOn && typeof window.NT_stopSiren === 'function') {
+        window.NT_stopSiren();
+        beaconSoundOn = false;
+      }
+      if (torchStream) {
+        torchStream.getTracks().forEach(function (t) { t.stop(); });
+        torchStream = null;
+      }
+      if (existing) existing.remove();
+      return;
+    }
+
+    // If user previously selected "Don't ask me again on this device", launch using their saved preference
+    if (localStorage.getItem(CAM_SKIP_WARN_KEY) === '1') {
+      var torchDisabled = localStorage.getItem(CAM_TORCH_OFF_KEY) === '1';
+      startSosSession(!torchDisabled);
+      return;
+    }
+
+    document.getElementById('ntCamDontAskChk').checked = false;
+    camModal.style.display = 'flex';
+  };
+
+  document.getElementById('ntCamAllowTorchBtn').onclick = function () {
+    var dontAsk = document.getElementById('ntCamDontAskChk').checked;
+    localStorage.setItem(CAM_TORCH_OFF_KEY, '0');
+    if (dontAsk) localStorage.setItem(CAM_SKIP_WARN_KEY, '1');
+    camModal.style.display = 'none';
+    syncTorchMenuLabel();
+    startSosSession(true);
+  };
+
+  document.getElementById('ntCamScreenOnlyBtn').onclick = function () {
+    var dontAsk = document.getElementById('ntCamDontAskChk').checked;
+    localStorage.setItem(CAM_TORCH_OFF_KEY, '1');
+    if (dontAsk) localStorage.setItem(CAM_SKIP_WARN_KEY, '1');
+    camModal.style.display = 'none';
+    syncTorchMenuLabel();
+    startSosSession(false);
+  };
+
+  document.getElementById('ntCamCancelBtn').onclick = function () {
+    camModal.style.display = 'none';
+  };
+
+  // 3. ADD "CAMERA TORCH & WARNING SETTINGS" TOGGLE IN TOP-CORNER MENU
+  function syncTorchMenuLabel() {
+    var lbl = document.getElementById('ntTorchPrefLabel');
+    if (!lbl) return;
+    var torchOff = localStorage.getItem(CAM_TORCH_OFF_KEY) === '1';
+    lbl.textContent = torchOff ? 'Camera Torch: Disabled (Tap to Reset)' : 'Camera Torch & Notice: Active';
+  }
+
+  var menuDrop = document.getElementById('ntMenuDrop');
+  if (menuDrop && !document.getElementById('ntTorchPrefItem')) {
+    var item = document.createElement('button');
+    item.id = 'ntTorchPrefItem';
+    item.type = 'button';
+    item.className = 'nt-mitem';
+    item.onclick = function () {
+      localStorage.removeItem(CAM_SKIP_WARN_KEY);
+      localStorage.removeItem(CAM_TORCH_OFF_KEY);
+      syncTorchMenuLabel();
+      if (typeof toast === 'function') toast('Camera flash prompt & rear torch reset');
+    };
+    item.innerHTML =
+      '<span class="nt-mitem-left">' +
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>' +
+        '<span id="ntTorchPrefLabel">Camera Torch &amp; Notice: Active</span>' +
+      '</span><span>↻</span>';
+    menuDrop.appendChild(item);
+    syncTorchMenuLabel();
+  }
+})();
+</script>
 
 
 
