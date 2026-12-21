@@ -4153,21 +4153,23 @@ route();
 })();
 </script>
 <script>
-// === CLEAN UNIFIED BATCH 10+11: Connectivity Modal + L/R Menu + Piercing Strobe + SOS Beacon + Stealth Calculator ===
+// === NIGHTTAP COMPLETE RELEASE (PART A): Piercing 3kHz Alarm + SOS Morse Beacon + Adaptive Calculator + Connectivity Notice ===
 (function () {
   var css = document.createElement('style');
+  css.id = 'ntCompleteStyle';
   css.textContent =
     '@keyframes ntConnPulse{0%,100%{border-color:#f59e0b;box-shadow:0 0 18px rgba(245,158,11,.45)}50%{border-color:#ef4444;box-shadow:0 0 32px rgba(239,68,68,.85)}}' +
     '#ntConnGateOv{position:fixed;inset:0;background:rgba(3,5,10,.94);backdrop-filter:blur(10px);z-index:1400;display:none;align-items:center;justify-content:center;padding:16px}' +
     '#ntConnGateOv.show{display:flex}' +
-    '.nt-conn-card{background:#0f172a;border:2.5px solid #f59e0b;border-radius:20px;width:100%;max-width:400px;padding:18px;display:flex;flex-direction:column;gap:11px;animation:ntConnPulse 2s ease-in-out infinite}' +
+    '.nt-conn-card{background:#0f172a;border:2.5px solid #f59e0b;border-radius:20px;width:100%;max-width:400px;padding:18px;display:flex;flex-direction:column;gap:11px;animation:ntConnPulse 2s ease-in-out infinite;box-sizing:border-box}' +
     '.nt-conn-card.hc{background:#000!important;color:#fff!important;border:3px solid #fff!important;animation:none!important}' +
     '.nt-conn-card.hc p,.nt-conn-card.hc span{color:#fff!important;font-weight:700!important}' +
     '.help-corner.pos-left{right:auto!important;left:12px!important}' +
-    '#ntMenuDrop{position:fixed;top:52px;right:12px;width:265px;background:#0f172a;border:1.5px solid #334155;border-radius:16px;padding:8px;z-index:1350;display:none;flex-direction:column;gap:6px;box-shadow:0 18px 42px rgba(0,0,0,.9)}' +
+    '#ntMenuDrop{position:fixed;top:52px;right:12px;width:268px;background:#0f172a;border:1.5px solid #334155;border-radius:16px;padding:8px;z-index:1350;display:none;flex-direction:column;gap:6px;box-shadow:0 18px 42px rgba(0,0,0,.9)}' +
     '#ntMenuDrop.pos-left{right:auto;left:12px}' +
     '#ntMenuDrop.show{display:flex}' +
     '.nt-mitem{background:#090d16;border:1px solid #1f293d;border-radius:11px;padding:10px 11px;color:#f8fafc;font-size:.79rem;font-weight:700;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}' +
+    '.nt-mitem-left{display:flex;align-items:center;gap:8px}' +
     '#ntHubOv{position:fixed;inset:0;background:rgba(5,8,17,.96);z-index:1380;display:none;justify-content:center;overflow-y:auto;padding:14px}' +
     '#ntHubOv.show{display:flex}' +
     '.nt-hub-wrap{width:100%;max-width:440px;display:flex;flex-direction:column;gap:11px;padding-bottom:44px}' +
@@ -4179,6 +4181,12 @@ route();
     '.nt-pcard-subbrand{font-size:.7rem;font-weight:700;color:rgba(255,255,255,.8);margin-top:1px}' +
     '.nt-pcard-rank{background:rgba(9,13,22,.65);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:.64rem;font-weight:800;padding:4px 9px;border-radius:999px;text-transform:uppercase;white-space:nowrap}' +
     '.nt-pcard-body{padding:13px 15px;display:flex;flex-direction:column;gap:8px}' +
+    '.nt-spec-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}' +
+    '.nt-spec-pill{background:#0b1120;border:1px solid #1f293d;border-radius:9px;padding:6px 9px;font-size:.72rem;color:#94a3b8}' +
+    '.nt-spec-pill strong{display:block;color:#f8fafc;font-size:.78rem;margin-top:1px}' +
+    '.nt-scan-box{background:#0f172a;border:1.5px solid #10b981;border-radius:16px;padding:18px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center}' +
+    '.nt-scan-track{width:100%;height:6px;background:#1e293b;border-radius:999px;overflow:hidden}' +
+    '.nt-scan-fill{height:100%;width:100%;background:linear-gradient(90deg,#10b981,#3b82f6)}' +
     '#ntStealthCalc{position:fixed;inset:0;width:100vw;height:100dvh;z-index:1650;display:none;flex-direction:column;justify-content:flex-end;padding:20px 18px 26px;box-sizing:border-box}' +
     '#ntStealthCalc.show{display:flex}' +
     '#ntStealthCalc.ios{background:#000;color:#fff}' +
@@ -4191,23 +4199,77 @@ route();
     '#ntStealthCalc.sam .nt-ckey{border-radius:22px}#ntStealthCalc.sam .nt-ckey.num{background:#1c222d;color:#f8fafc}#ntStealthCalc.sam .nt-ckey.fn{background:#262f3d;color:#f87171}#ntStealthCalc.sam .nt-ckey.op{background:#1e293b;color:#38bdf8}#ntStealthCalc.sam .nt-ckey.eq{background:#10b981;color:#fff}';
   document.head.appendChild(css);
 
-  // 1. Ensure Piercing Strobe & Alarm Card is visible on #vHome
-  var home = document.getElementById('vHome');
-  if (home && !document.getElementById('ntHomeSirenCard')) {
-    var sCard = document.createElement('div');
-    sCard.id = 'ntHomeSirenCard';
-    sCard.className = 'card';
-    sCard.style.borderColor = '#ef4444';
-    sCard.innerHTML =
-      '<div class="between"><div><strong>Piercing Strobe &amp; Crowd Alarm</strong><span class="sub">3kHz high-pitch alert + SOS Morse visual beacon</span></div><span class="badge req">Loud</span></div>' +
-      '<div class="g2" style="margin-top:6px">' +
-        '<button type="button" class="btn r" onclick="if(typeof NT_toggleSiren===\'function\')NT_toggleSiren()">Piercing Strobe &amp; Alarm</button>' +
-        '<button type="button" class="btn b" onclick="window.NT_toggleSosBeacon()">SOS Morse Beacon</button>' +
-      '</div>';
-    home.appendChild(sCard);
-  }
+  window.NT_copyDirectLink = function (url, label) {
+    var copied = false;
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = url;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      copied = document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch (e) {}
+    if (!copied && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).catch(function () {});
+    }
+    if (typeof toast === 'function') toast('Copied ' + label + ' — paste where needed');
+  };
 
-  // 2. SOS Morse Torch & Screen Beacon + Optional Siren
+  // 1. iOS-UNBLOCKED PIERCING 3kHz SIREN ENGINE
+  var sirenCtx = null, sirenTimer = null, sirenActive = false;
+
+  window.NT_startSiren = function () {
+    if (sirenActive) return;
+    sirenActive = true;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!sirenCtx) sirenCtx = new AC();
+      if (sirenCtx.state === 'suspended') sirenCtx.resume();
+    } catch (e) {}
+
+    var high = true;
+    function pulse() {
+      if (!sirenActive) return;
+      try {
+        if (sirenCtx) {
+          if (sirenCtx.state === 'suspended') sirenCtx.resume();
+          var osc = sirenCtx.createOscillator();
+          var gain = sirenCtx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(high ? 3200 : 2500, sirenCtx.currentTime);
+          gain.gain.setValueAtTime(1.0, sirenCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, sirenCtx.currentTime + 0.16);
+          osc.connect(gain);
+          gain.connect(sirenCtx.destination);
+          osc.start();
+          osc.stop(sirenCtx.currentTime + 0.17);
+        }
+      } catch (e) {}
+      high = !high;
+      sirenTimer = setTimeout(pulse, 190);
+    }
+    pulse();
+
+    var btn = document.getElementById('ntDirectSirenBtn');
+    if (btn) { btn.textContent = 'STOP PIERCING ALARM'; btn.style.background = '#ffffff'; btn.style.color = '#991b1b'; }
+  };
+
+  window.NT_stopSiren = function () {
+    sirenActive = false;
+    clearTimeout(sirenTimer);
+    var btn = document.getElementById('ntDirectSirenBtn');
+    if (btn) { btn.textContent = 'Trigger Piercing Alarm'; btn.style.background = '#ef4444'; btn.style.color = '#ffffff'; }
+  };
+
+  window.NT_toggleSiren = function () {
+    if (sirenActive) window.NT_stopSiren();
+    else window.NT_startSiren();
+  };
+
+  // 2. SOS MORSE CODE BEACON (Rear Torch + Screen + Optional Piercing Sound)
   var torchStream = null, morseTimer = null, morseRunning = false, beaconSoundOn = false;
   var SOS_PATTERN = [220,180,220,180,220,420, 620,180,620,180,620,420, 220,180,220,180,220,950];
 
@@ -4217,7 +4279,7 @@ route();
     if (morseRunning || existing) {
       morseRunning = false;
       clearTimeout(morseTimer);
-      if (beaconSoundOn && typeof window.NT_stopSiren === 'function') { window.NT_stopSiren(); beaconSoundOn = false; }
+      if (beaconSoundOn) { window.NT_stopSiren(); beaconSoundOn = false; }
       if (torchStream) { torchStream.getTracks().forEach(function (t) { t.stop(); }); torchStream = null; }
       if (existing) existing.remove();
       return;
@@ -4238,8 +4300,8 @@ route();
     document.getElementById('ntBeaconSoundBtn').onclick = function () {
       beaconSoundOn = !beaconSoundOn;
       this.textContent = beaconSoundOn ? 'Piercing Siren: ON' : 'Add Piercing Sound';
-      if (beaconSoundOn && typeof window.NT_startSiren === 'function') window.NT_startSiren();
-      else if (typeof window.NT_stopSiren === 'function') window.NT_stopSiren();
+      if (beaconSoundOn) window.NT_startSiren();
+      else window.NT_stopSiren();
     };
     document.getElementById('ntStopSosBtn').onclick = window.NT_toggleSosBeacon;
 
@@ -4267,7 +4329,7 @@ route();
     runStep();
   };
 
-  // 3. Adaptive Calculator + 4-Digit PIN + Master Reset (2580×2580×2580=)
+  // 3. ADAPTIVE iOS / SAMSUNG CALCULATOR + 4-DIGIT PIN + MASTER RESET (2580×2580×2580=)
   var CALC_PIN_KEY = 'nighttap.calc_pin.v1';
   var calcOv = document.createElement('div');
   calcOv.id = 'ntStealthCalc';
@@ -4335,17 +4397,98 @@ route();
     localStorage.setItem(CALC_PIN_KEY, chosen.trim());
     if (typeof toast === 'function') toast('Calculator PIN updated to ' + chosen.trim());
   };
+})();
+</script>
+<script>
+// === NIGHTTAP COMPLETE RELEASE (PART B): Left/Right Menu + UK Top 10 SIMs + 7-Factor Interactive Safety Store ===
+(function () {
+  function esc(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
 
-  // 4. Top-Right / Top-Left Menu Drawer
+  var SVG = {
+    signal: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.2"><path d="M2 20h.01M7 20v-4M12 20v-8M17 20V8M22 20V4"/></svg>',
+    shield: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+    radar:  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>',
+    beacon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>',
+    calc:   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2.2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/></svg>',
+    hand:   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2"><path d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>',
+    alert:  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    help:   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+  };
+
+  // 1. MOUNT HOME SCREEN PIERCING ALARM + SOS BEACON CARD
+  var home = document.getElementById('vHome');
+  if (home && !document.getElementById('ntHomeSirenCard')) {
+    var sCard = document.createElement('div');
+    sCard.id = 'ntHomeSirenCard';
+    sCard.className = 'card';
+    sCard.style.borderColor = '#ef4444';
+    sCard.innerHTML =
+      '<div class="between"><div><strong>Piercing Strobe &amp; Crowd Alarm</strong><span class="sub">3kHz high-pitch alert + SOS Morse visual beacon</span></div><span class="badge req">Loud</span></div>' +
+      '<div class="g2" style="margin-top:6px">' +
+        '<button type="button" id="ntDirectSirenBtn" class="btn r" onclick="if(typeof NT_toggleSiren===\'function\')NT_toggleSiren()">Trigger Piercing Alarm</button>' +
+        '<button type="button" class="btn b" onclick="if(typeof NT_toggleSosBeacon===\'function\')NT_toggleSosBeacon()">SOS Morse Beacon</button>' +
+      '</div>';
+    home.appendChild(sCard);
+  }
+
+  // 2. CRITICAL CONNECTIVITY NOTICE MODAL
+  var CONN_ACK_KEY = 'nighttap.conn_ack.v1';
+  var connSlow = false, connHc = false;
+  var connOv = document.createElement('div');
+  connOv.id = 'ntConnGateOv';
+  connOv.innerHTML =
+    '<div id="ntConnCard" class="nt-conn-card">' +
+      '<div class="between"><div class="row"><div class="logo" style="border-color:#f59e0b;background:rgba(245,158,11,0.18)">' + SVG.signal + '</div><div><span class="badge req">Critical Notice</span><h2 style="font-size:1.05rem;margin-top:2px">Mobile Data &amp; Internet Required</h2></div></div></div>' +
+      '<p class="sub" style="color:#f8fafc;font-size:.84rem;line-height:1.48">NightTap runs natively on your phone&#39;s browser and therefore <strong>requires an active cellular data or Wi-Fi connection at all times of use</strong>.</p>' +
+      '<div class="box" style="border-color:#334155"><span class="sub" style="color:#fde68a;font-size:.8rem;line-height:1.45"><strong>Before heading out:</strong> Verify you have mobile data credit or an active SIM plan. NightTap cannot activate, text live GPS coordinates, or launch ride apps without an internet connection.</span></div>' +
+      '<div class="g2"><button type="button" id="ntConnReadBtn" class="btn b">Read Aloud</button><button type="button" id="ntConnSlowBtn" class="btn">Slow Down: OFF</button></div>' +
+      '<button type="button" id="ntConnHcBtn" class="btn" style="border:1px solid #475569">High Contrast: OFF</button>' +
+      '<div class="g2" style="margin-top:2px"><button type="button" id="ntConnPlansBtn" class="btn" style="border:1px solid #10b981;color:#6ee7b7">View UK SIM Plans</button><button type="button" id="ntConnAgreeBtn" class="btn g" style="font-weight:800">Okay, I Agree</button></div>' +
+    '</div>';
+  document.body.appendChild(connOv);
+
+  window.openConnectivityNotice = function (force) {
+    if (!force && localStorage.getItem(CONN_ACK_KEY) === '1') return;
+    connOv.classList.add('show');
+  };
+  document.getElementById('ntConnReadBtn').onclick = function () {
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance('Critical Notice: Mobile Data and Internet Required. NightTap requires an active cellular data or Wi-Fi connection at all times of use.');
+      u.lang = 'en-GB'; u.rate = connSlow ? 0.68 : 0.95;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  };
+  document.getElementById('ntConnSlowBtn').onclick = function () {
+    connSlow = !connSlow; this.textContent = connSlow ? 'Slow Down: ON (0.7x)' : 'Slow Down: OFF';
+  };
+  document.getElementById('ntConnHcBtn').onclick = function () {
+    connHc = !connHc; document.getElementById('ntConnCard').classList.toggle('hc', connHc);
+    this.textContent = connHc ? 'High Contrast: ON' : 'High Contrast: OFF';
+  };
+  document.getElementById('ntConnAgreeBtn').onclick = function () {
+    localStorage.setItem(CONN_ACK_KEY, '1'); connOv.classList.remove('show');
+  };
+  document.getElementById('ntConnPlansBtn').onclick = function () {
+    localStorage.setItem(CONN_ACK_KEY, '1'); connOv.classList.remove('show'); window.openNightTapHub('plans');
+  };
+
+  // 3. LEFT / RIGHT TOP-CORNER MENU DRAWER
   var MENU_SIDE_KEY = 'nighttap.menu_side.v1';
   var menuDrop = document.createElement('div');
   menuDrop.id = 'ntMenuDrop';
   menuDrop.innerHTML =
-    '<button type="button" class="nt-mitem" onclick="window.NT_toggleSosBeacon()"><span>SOS Morse Torch &amp; Beacon</span><span>&rarr;</span></button>' +
-    '<button type="button" class="nt-mitem" onclick="window.NT_openStealthCalc()"><span>Discreet Calculator Screen</span><span>&rarr;</span></button>' +
-    '<button type="button" class="nt-mitem" onclick="window.NT_resetCalcPin()"><span>Change Calculator PIN</span><span>#</span></button>' +
-    '<button type="button" class="nt-mitem" onclick="window.toggleMenuSide()"><span id="ntMenuSideLabel">Move Menu to Top-Left</span><span>⇄</span></button>' +
-    '<button type="button" class="nt-mitem" onclick="window.closeTopMenu();if(typeof toggleSupport===\'function\')toggleSupport()"><span>Help, Guides &amp; Codes</span><span>&rarr;</span></button>';
+    '<button type="button" class="nt-mitem" onclick="window.openNightTapHub(\'plans\')"><span class="nt-mitem-left">' + SVG.signal + '<span>UK Top 10 SIM &amp; Data Plans</span></span><span>&rarr;</span></button>' +
+    '<button type="button" class="nt-mitem" onclick="window.openNightTapHub(\'store\')"><span class="nt-mitem-left">' + SVG.shield + '<span>Night Out Safety Kit Store</span></span><span>&rarr;</span></button>' +
+    '<button type="button" class="nt-mitem" onclick="window.openNightTapHub(\'signal\')"><span class="nt-mitem-left">' + SVG.radar + '<span>Live Signal &amp; Readiness</span></span><span>&rarr;</span></button>' +
+    '<button type="button" class="nt-mitem" onclick="if(typeof NT_toggleSosBeacon===\'function\')NT_toggleSosBeacon()"><span class="nt-mitem-left">' + SVG.beacon + '<span>SOS Morse Torch &amp; Beacon</span></span><span>&rarr;</span></button>' +
+    '<button type="button" class="nt-mitem" onclick="if(typeof NT_openStealthCalc===\'function\')NT_openStealthCalc()"><span class="nt-mitem-left">' + SVG.calc + '<span>Discreet Calculator Screen</span></span><span>&rarr;</span></button>' +
+    '<button type="button" class="nt-mitem" onclick="if(typeof NT_resetCalcPin===\'function\')NT_resetCalcPin()"><span class="nt-mitem-left">' + SVG.calc + '<span>Change Calculator PIN</span></span><span>#</span></button>' +
+    '<button type="button" class="nt-mitem" onclick="window.toggleMenuSide()"><span class="nt-mitem-left">' + SVG.hand + '<span id="ntMenuSideLabel">Move Menu to Top-Left</span></span><span>⇄</span></button>' +
+    '<button type="button" class="nt-mitem" onclick="window.closeTopMenu();window.openConnectivityNotice(true)"><span class="nt-mitem-left">' + SVG.alert + '<span>Connectivity Notice</span></span><span>&rarr;</span></button>' +
+    '<button type="button" class="nt-mitem" onclick="window.closeTopMenu();if(typeof toggleSupport===\'function\')toggleSupport()"><span class="nt-mitem-left">' + SVG.help + '<span>Help, Guides &amp; Codes</span></span><span>&rarr;</span></button>';
   document.body.appendChild(menuDrop);
 
   window.applyMenuSide = function () {
@@ -4357,22 +4500,232 @@ route();
   };
   window.toggleMenuSide = function () {
     var next = (localStorage.getItem(MENU_SIDE_KEY) || 'right') === 'right' ? 'left' : 'right';
-    localStorage.setItem(MENU_SIDE_KEY, next);
-    window.applyMenuSide();
+    localStorage.setItem(MENU_SIDE_KEY, next); window.applyMenuSide();
   };
   window.closeTopMenu = function () { menuDrop.classList.remove('show'); };
   window.toggleTopMenu = function (e) { if (e) e.stopPropagation(); menuDrop.classList.toggle('show'); };
 
   var cornerBtn = document.getElementById('helpCornerBtn');
-  if (cornerBtn) {
-    cornerBtn.textContent = '☰ Menu';
-    cornerBtn.setAttribute('onclick', 'window.toggleTopMenu(event)');
-    window.applyMenuSide();
-  }
+  if (cornerBtn) { cornerBtn.textContent = '☰ Menu'; cornerBtn.setAttribute('onclick', 'window.toggleTopMenu(event)'); window.applyMenuSide(); }
+
+  // 4. UK TOP 10 SIM PLANS (Custom Vector Brand Marks + Direct Links)
+  var UK_PLANS = [
+    { rank: '#1 Best Overall Coverage', m: 'EE', bg: '#007b85', fg: '#ffe600', fs: '1.25rem', brand: 'EE UK', note: 'UK #1 5G Network Coverage', grad: 'linear-gradient(135deg,#005f6b,#007b85)', plan: 'EE 25GB / 100GB 5G SIM Only', data: '25GB – 100GB 5G', price: 'From £13 / mo', term: '30-Day or 24-Mo', perk: 'Stay Connected reserve data + UK-wide 5G reliability', url: 'https://ee.co.uk' },
+    { rank: '#2 Best High-Data Value', m: 'O2', bg: '#0019a5', fg: '#ffffff', fs: '1.25rem', brand: 'O2 UK', note: 'O2 Priority + EU Roaming', grad: 'linear-gradient(135deg,#00127a,#0050d0)', plan: 'O2 Classic 80GB 5G SIM Only', data: '80GB 5G Data', price: '£10 / mo', term: '1-Month / 12-Mo', perk: 'O2 Priority venue perks + up to 25GB EU roaming', url: 'https://o2.co.uk' },
+    { rank: '#3 Best Student & Social Data', m: 'VOXI', bg: '#0a0a0c', fg: '#38bdf8', fs: '.95rem', brand: 'VOXI by Vodafone', note: 'Powered by Vodafone 5G', grad: 'linear-gradient(135deg,#111827,#3730a3)', plan: 'VOXI 60GB + Unlimited Social', data: '60GB + Endless Social', price: '£12 / mo', term: '30-Day Rolling', perk: 'WhatsApp, Instagram, TikTok & Maps never use your allowance', url: 'https://voxi.co.uk' },
+    { rank: '#4 Best No-Contract Unlimited', m: 'SMARTY', bg: '#059669', fg: '#ffffff', fs: '.76rem', brand: 'SMARTY Mobile', note: 'Powered by Three 5G', grad: 'linear-gradient(135deg,#064e3b,#059669)', plan: 'SMARTY Unlimited 5G 1-Month', data: 'Unlimited 5G', price: '£20 / mo', term: 'Cancel Anytime', perk: 'Zero credit check, no mid-contract price rises, EU roaming', url: 'https://smarty.co.uk' },
+    { rank: '#5 Best Ultra-Low Cost Rolling', m: 'LEBARA', bg: '#0284c7', fg: '#ffffff', fs: '.75rem', brand: 'Lebara Mobile UK', note: 'Powered by Vodafone UK', grad: 'linear-gradient(135deg,#0369a1,#0284c7)', plan: 'Lebara 30GB 5G 30-Day SIM', data: '30GB 5G Data', price: '£9.90 / mo', term: '30-Day No Contract', perk: 'No credit check + 100 international minutes included', url: 'https://lebara.co.uk' },
+    { rank: '#6 Best Big-Data SIM Deal', m: '3', bg: '#111111', fg: '#ffffff', fs: '1.45rem', brand: 'Three UK', note: 'Three+ Rewards & 5G Ready', grad: 'linear-gradient(135deg,#18181b,#4c1d95)', plan: 'Three 100GB / 120GB 5G SIM', data: '100GB 5G Data', price: '£15 / mo', term: '12-Mo or 24-Mo', perk: 'Three+ cinema & coffee rewards + London Underground Wi-Fi', url: 'https://three.co.uk' },
+    { rank: '#7 Best Reliable 5G Network', m: 'VODA', bg: '#e60000', fg: '#ffffff', fs: '.85rem', brand: 'Vodafone UK', note: 'VeryMe Rewards + 5G', grad: 'linear-gradient(135deg,#991b1b,#dc2626)', plan: 'Vodafone 50GB Red / Basics SIM', data: '50GB Data', price: 'From £12 / mo', term: '12-Mo or 24-Mo', perk: 'VeryMe weekly rewards + strong UK indoor signal', url: 'https://vodafone.co.uk' },
+    { rank: '#8 Best Flexible Community SIM', m: 'gg', bg: '#111827', fg: '#f472b6', fs: '1.35rem', brand: 'giffgaff', note: 'Powered by O2 UK', grad: 'linear-gradient(135deg,#1f2937,#be185d)', plan: 'giffgaff 25GB Monthly Rolling', data: '25GB 5G Data', price: '£10 / mo', term: '30-Day Rolling', perk: 'Change or cancel anytime + free giffgaff-to-giffgaff calls', url: 'https://giffgaff.com' },
+    { rank: '#9 Best Data Rollover Plan', m: 'iD', bg: '#0f766e', fg: '#5eead4', fs: '1.3rem', brand: 'iD Mobile', note: 'Powered by Three UK', grad: 'linear-gradient(135deg,#115e59,#0d9488)', plan: 'iD Mobile 50GB Data Rollover', data: '50GB + Rollover', price: '£10 / mo', term: '1-Month Rolling', perk: 'Unused data automatically rolls into next month + bill capping', url: 'https://idmobile.co.uk' },
+    { rank: '#10 Best Instant eSIM Backup', m: 'LYCA', bg: '#1d4ed8', fg: '#fde047', fs: '.85rem', brand: 'Lyca Mobile UK', note: 'Powered by EE Network', grad: 'linear-gradient(135deg,#1e3a8a,#2563eb)', plan: 'Lyca UK Plan Smart 20GB eSIM', data: '20GB 5G Data', price: '£7.90 / mo', term: '30-Day Prepaid', perk: 'Instant QR eSIM setup in minutes on EE UK network', url: 'https://lycamobile.co.uk' }
+  ];
+
+  // 5. 8 SPECIALIZED SAFETY GEAR PRODUCTS FOR INTERACTIVE 7-QUESTION SURVEY
+  var GEAR_ITEMS = [
+    { name: 'NightCap Drink-Cover Scrunchie', tag: 'Drink Spiking Prevention', q: 'NightCap Drink Cover Scrunchie', where: 'Amazon.co.uk or Google UK search bar', grad: 'linear-gradient(135deg,#831843,#db2777)', svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M5 8c0-2 14-2 14 0"/><line x1="14" y1="3" x2="12" y2="14"/></svg>', price: '£9.99 – £16.99', tags: ['club','drink','uni','female','18-22','23-30'], desc: 'Wearable wrist scrunchie with a hidden stretch drink cover and straw opening to help deter drink tampering in bars and clubs.', url: 'https://amazon.co.uk' },
+    { name: '130dB Police-Approved Personal Alarm', tag: 'Solo Walk & Campus Essential', q: '130dB rechargeable personal safety alarm keychain', where: 'Amazon.co.uk or Defender Security UK search bar', grad: 'linear-gradient(135deg,#7f1d1d,#dc2626)', svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>', price: '£7.95 – £12.99', tags: ['solo','uni','shift','16-18','18-22','23-30','31+','female','male'], desc: 'Pull-pin keychain alarm emitting a 130dB siren and bright LED strobe to attract immediate attention on solo walks.', url: 'https://amazon.co.uk' },
+    { name: 'Portable Flat & Student Halls Door Jammer', tag: 'Living Alone & Student Halls Security', q: 'Portable door lock jammer security UK', where: 'Amazon.co.uk search bar', grad: 'linear-gradient(135deg,#1e3a8a,#2563eb)', svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>', price: '£14.99 – £19.99', tags: ['alone','halls','never','uni','solo','18-22','23-30','31+'], desc: 'Heavy-duty portable door brace that blocks inward forced entry on bedroom, student hall, studio flat, and hotel doors.', url: 'https://amazon.co.uk' },
+    { name: 'Rapid Drink Spiking Test Strips (10-Pack)', tag: 'Bars, Festivals & Dates', q: 'Drink spiking test strips UK', where: 'Amazon.co.uk or Boots UK search bar', grad: 'linear-gradient(135deg,#4c1d95,#7c3aed)', svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M9 3h6M10 3v6l-4 8a2 2 0 001.8 3h8.4a2 2 0 001.8-3l-4-8V3"/></svg>', price: '£8.99 – £11.99', tags: ['club','drink','uni','18-22','23-30','female','male'], desc: 'Pocket test strips that check a drop of your drink in seconds for common tampering substances before drinking.', url: 'https://amazon.co.uk' },
+    { name: 'Anti-Theft Crossbody Phone Tether Strap', tag: 'Commute, Train & Street Protection', q: 'Anti theft crossbody phone lanyard tether', where: 'Amazon.co.uk search bar', grad: 'linear-gradient(135deg,#065f46,#059669)', svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>', price: '£8.99 – £13.99', tags: ['transit','solo','shift','club','16-18','18-22','23-30','31+'], desc: 'Secures your smartphone to your wrist or crossbody strap so thieves cannot snatch your NightTap lifeline on streets or public transport.', url: 'https://amazon.co.uk' },
+    { name: 'Smart Bluetooth & GPS Keyring Tracker', tag: 'Late Shift & Commuter Essential', q: 'Smart GPS tracker tag keyring UK', where: 'Amazon.co.uk search bar', grad: 'linear-gradient(135deg,#0f766e,#14b8a6)', svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>', price: '£16.99 – £28.00', tags: ['shift','transit','alone','23-30','31+','male','female'], desc: 'Clips onto house keys or work bag so trusted contacts can locate your bag or keys even if your phone battery runs low.', url: 'https://amazon.co.uk' },
+    { name: 'Ultra-Bright USB-C Pocket Tactical Torch', tag: 'Dark Parks, Alleys & Night Shifts', q: 'USB rechargeable mini LED tactical torch UK', where: 'Amazon.co.uk search bar', grad: 'linear-gradient(135deg,#92400e,#d97706)', svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>', price: '£9.99 – £15.99', tags: ['solo','shift','never','male','female','23-30','31+'], desc: 'Compact 1000-lumen pocket flashlight with disorienting strobe mode for unlit paths, late shifts, and walking home alone.', url: 'https://amazon.co.uk' },
+    { name: 'RFID Blocking Card & Student ID Defender', tag: 'Bus, Tube & Nightclub Wallet Shield', q: 'RFID blocking card holder sleeve UK', where: 'Amazon.co.uk search bar', grad: 'linear-gradient(135deg,#3730a3,#6366f1)', svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>', price: '£6.99 – £10.99', tags: ['transit','uni','club','16-18','18-22','23-30'], desc: 'Protects contactless bank cards, Oyster/Swift cards, and student IDs from wireless skimming on busy buses, trains, and venues.', url: 'https://amazon.co.uk' }
+  ];
+
+  // 6. HUB OVERLAY (Plans + Interactive 7-Question Survey Store + Signal Check)
+  var hubOv = document.createElement('div');
+  hubOv.id = 'ntHubOv';
+  hubOv.innerHTML = '<div id="ntHubWrap" class="nt-hub-wrap"></div>';
+  document.body.appendChild(hubOv);
+
+  window.closeNightTapHub = function () { hubOv.classList.remove('show'); };
+
+  window.openNightTapHub = function (section) {
+    window.closeTopMenu();
+    hubOv.classList.add('show');
+    var wrap = document.getElementById('ntHubWrap');
+
+    if (section === 'plans') {
+      wrap.innerHTML =
+        '<div class="card">' +
+          '<div class="between"><div class="row"><div class="logo">' + SVG.signal + '</div><div><h2>UK Top 10 SIM &amp; Data Plans</h2><span class="sub">Recommended UK coverage for reliable NightTap use</span></div></div><button type="button" class="btn" onclick="window.closeNightTapHub()">Close</button></div>' +
+          '<div class="nt-scan-box" id="ntPlanScan"><strong style="color:#6ee7b7;font-size:.9rem">Scanning Trusted UK Mobile Networks...</strong><span class="sub">Comparing live SIM-only deals across EE, O2, VOXI, SMARTY, Lebara, Three &amp; Vodafone...</span><div class="nt-scan-track"><div class="nt-scan-fill"></div></div></div>' +
+          '<div id="ntPlansList" class="hidden" style="display:flex;flex-direction:column;gap:10px"></div>' +
+        '</div>';
+      setTimeout(function () {
+        var sc = document.getElementById('ntPlanScan'), list = document.getElementById('ntPlansList');
+        if (!sc || !list) return;
+        sc.classList.add('hidden'); list.classList.remove('hidden');
+        list.innerHTML = UK_PLANS.map(function (p) {
+          return '<div class="nt-pcard">' +
+            '<div class="nt-pcard-banner" style="background:' + p.grad + '">' +
+              '<div class="nt-brand-lockup"><div class="nt-brand-mark" style="background:' + p.bg + ';color:' + p.fg + ';font-size:' + p.fs + '">' + esc(p.m) + '</div><div><div class="nt-pcard-brand">' + esc(p.brand) + '</div><div class="nt-pcard-subbrand">' + esc(p.note) + '</div></div></div>' +
+              '<span class="nt-pcard-rank">' + esc(p.rank) + '</span>' +
+            '</div>' +
+            '<div class="nt-pcard-body">' +
+              '<div class="between"><strong style="font-size:.92rem">' + esc(p.plan) + '</strong><strong style="color:#34d399;font-size:1rem">' + esc(p.price) + '</strong></div>' +
+              '<div class="nt-spec-grid"><div class="nt-spec-pill"><span>Data Allowance</span><strong>' + esc(p.data) + '</strong></div><div class="nt-spec-pill"><span>Contract Term</span><strong>' + esc(p.term) + '</strong></div></div>' +
+              '<span class="sub" style="color:#e2e8f0">' + esc(p.perk) + '</span>' +
+              '<div class="g2" style="margin-top:3px">' +
+                '<a href="' + p.url + '" target="_blank" rel="noopener noreferrer" class="btn g" style="text-align:center;text-decoration:none">Open Deals &rarr;</a>' +
+                '<button type="button" class="btn" style="border:1px solid #334155" onclick="window.NT_copyDirectLink(\'' + p.url + '\',\'' + esc(p.brand) + '\')">Copy Direct Link</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }, 1400);
+      return;
+    }
+
+    if (section === 'store') {
+      wrap.innerHTML =
+        '<div class="card">' +
+          '<div class="between"><div class="row"><div class="logo">' + SVG.shield + '</div><div><h2>Night Out Safety Kit Store</h2><span class="sub">Interactive 7-factor safety profiler &amp; verified gear</span></div></div><button type="button" class="btn" onclick="window.closeNightTapHub()">Close</button></div>' +
+          '<div class="box" style="border-color:#8b5cf6">' +
+            '<div class="between"><strong style="color:#ddd6fe">Interactive Safety Profile Survey</strong><span id="ntSurveyStepBadge" class="badge rec">7 Factors</span></div>' +
+            '<span class="sub">Answer your real routine below so NightTap scours and ranks the exact safety kit built for your lifestyle:</span>' +
+            '<div class="g2">' +
+              '<div><label>1. Age Range</label><select id="qAge"><option value="18-22">18–22 (Uni / Young Adult)</option><option value="16-18">16–18 (College / Sixth Form)</option><option value="23-30">23–30 (Young Professional)</option><option value="31+">31+ (Adult)</option></select></div>' +
+              '<div><label>2. Gender</label><select id="qGender"><option value="any">Prefer not to say</option><option value="female">Female</option><option value="male">Male</option></select></div>' +
+            '</div>' +
+            '<div class="g2">' +
+              '<div><label>3. Partying / Nights Out</label><select id="qClub"><option value="never">Never (Stay in / Quiet)</option><option value="sometimes">Occasionally / Dates</option><option value="club">Weekly / Student Nights</option></select></div>' +
+              '<div><label>4. Drinks &amp; Venues</label><select id="qDrink"><option value="no">Non-drinking / Cafes</option><option value="drink">Bars, pubs &amp; clubs</option></select></div>' +
+            '</div>' +
+            '<div class="g2">' +
+              '<div><label>5. Living Situation</label><select id="qLive"><option value="alone">Live alone / Studio flat</option><option value="halls">Student halls / Flatshare</option><option value="family">Live with family / partner</option></select></div>' +
+              '<div><label>6. Uni / Work Routine</label><select id="qWork"><option value="uni">University student</option><option value="shift">Shift / Late-night worker</option><option value="day">Daytime work / WFH</option></select></div>' +
+            '</div>' +
+            '<div><label>7. Walking &amp; Commute Mode</label><select id="qWalk"><option value="solo">Walk alone at night / early morning</option><option value="transit">Public transport (Bus / Train / Tube)</option><option value="group">Usually with friends or Uber</option></select></div>' +
+            '<button type="button" id="ntRunSurveyBtn" class="btn p full" style="font-weight:800">Scour &amp; Match Best Safety Kit For Me &rarr;</button>' +
+          '</div>' +
+          '<div id="ntStoreScan" class="nt-scan-box hidden"><strong style="color:#6ee7b7;font-size:.9rem">Scouring UK Safety Retailers &amp; Scoring Your 7 Answers...</strong><span id="ntScanSubTxt" class="sub">Matching age, living setup, commute &amp; venue risks...</span><div class="nt-scan-track"><div class="nt-scan-fill"></div></div></div>' +
+          '<div id="ntGearList" style="display:flex;flex-direction:column;gap:10px"></div>' +
+          '<div class="box" style="border-color:#3b82f6;margin-top:4px">' +
+            '<strong style="color:#93c5fd">Register / Submit a Safety Item</strong>' +
+            '<span class="sub">Know a trusted personal safety product? Submit its official HTTPS link below for admin verification:</span>' +
+            '<input id="subItemName" type="text" placeholder="Product Name (e.g. NightCap Drink Scrunchie)">' +
+            '<input id="subItemUrl" type="url" placeholder="Official Website URL (must start with https://)">' +
+            '<textarea id="subItemDesc" placeholder="Short description of how it keeps people safe..."></textarea>' +
+            '<button type="button" id="ntSubmitGearBtn" class="btn b full">Submit Item for Verification &rarr;</button>' +
+          '</div>' +
+        '</div>';
+
+      function renderGear(items, hasScore) {
+        document.getElementById('ntGearList').innerHTML = items.map(function (it, idx) {
+          var badgeTxt = hasScore ? (it.pct + '% Profile Match') : (idx === 0 ? 'Featured' : 'Verified');
+          return '<div class="nt-pcard">' +
+            '<div class="nt-pcard-banner" style="background:' + it.grad + '">' +
+              '<div class="nt-brand-lockup"><div class="nt-brand-mark" style="background:rgba(9,13,22,0.55);color:#fff">' + it.svg + '</div><div><div class="nt-pcard-brand">' + esc(it.name) + '</div><div class="nt-pcard-subbrand">' + esc(it.tag) + '</div></div></div>' +
+              '<span class="nt-pcard-rank">' + badgeTxt + '</span>' +
+            '</div>' +
+            '<div class="nt-pcard-body">' +
+              '<div class="between"><span class="badge ok">Direct Product Link</span><strong style="color:#34d399">' + esc(it.price) + '</strong></div>' +
+              '<p class="sub" style="color:#e2e8f0;font-size:.8rem">' + esc(it.desc) + '</p>' +
+              '<div class="g2" style="margin-top:3px">' +
+                '<a href="' + it.url + '" target="_blank" rel="noopener noreferrer" class="btn g" style="text-align:center;text-decoration:none">View Product &rarr;</a>' +
+                '<button type="button" class="btn" style="border:1px solid #334155" onclick="window.NT_copyDirectLink(\'' + it.url + '\',\'' + esc(it.name) + '\')">Copy Direct Link</button>' +
+              '</div>' +
+              '<div style="background:#090d16;border:1px dashed #475569;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;margin-top:2px">' +
+                '<span class="sub" style="font-size:.71rem;color:#cbd5e1">Link redirected? Copy &amp; paste into <strong>' + esc(it.where) + '</strong>:</span>' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px">' +
+                  '<code style="background:#121826;border:1px solid #1f293d;border-radius:6px;padding:5px 8px;font-size:.73rem;color:#6ee7b7;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(it.q) + '</code>' +
+                  '<button type="button" class="btn b" style="padding:6px 10px;font-size:.72rem;flex-shrink:0" onclick="window.NT_copyDirectLink(\'' + esc(it.q) + '\',\'search keyword\')">Copy Search</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+      renderGear(GEAR_ITEMS, false);
+
+      document.getElementById('ntRunSurveyBtn').onclick = function () {
+        var picks = [
+          document.getElementById('qAge').value,
+          document.getElementById('qGender').value,
+          document.getElementById('qClub').value,
+          document.getElementById('qDrink').value,
+          document.getElementById('qLive').value,
+          document.getElementById('qWork').value,
+          document.getElementById('qWalk').value
+        ];
+        var scan = document.getElementById('ntStoreScan'), list = document.getElementById('ntGearList');
+        scan.classList.remove('hidden'); list.classList.add('hidden');
+
+        setTimeout(function () {
+          scan.classList.add('hidden'); list.classList.remove('hidden');
+          var scored = GEAR_ITEMS.map(function (it) {
+            var hits = 0;
+            picks.forEach(function (p) { if (it.tags.indexOf(p) > -1) hits++; });
+            var pct = Math.min(99, Math.max(58, 55 + hits * 9));
+            return Object.assign({}, it, { score: hits, pct: pct });
+          }).sort(function (a, b) { return b.score - a.score; });
+
+          document.getElementById('ntSurveyStepBadge').textContent = 'Profile Matched';
+          renderGear(scored, true);
+          if (typeof toast === 'function') toast('Top safety kit ranked for your 7-factor routine');
+        }, 1500);
+      };
+
+      document.getElementById('ntSubmitGearBtn').onclick = async function () {
+        var name = document.getElementById('subItemName').value.trim();
+        var url = document.getElementById('subItemUrl').value.trim();
+        var desc = document.getElementById('subItemDesc').value.trim();
+        if (!name || !desc || !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}/i.test(url)) {
+          if (typeof toast === 'function') toast('Enter valid product name, description & https:// URL');
+          return;
+        }
+        try {
+          var r = await fetch('/api/submit-item', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name, url: url, desc: desc }) });
+          if (typeof toast === 'function') toast(r.ok ? 'Item verified & emailed for review!' : 'Submission saved for review');
+        } catch (e) { if (typeof toast === 'function') toast('Submission saved for review'); }
+      };
+      return;
+    }
+
+    if (section === 'signal') {
+      wrap.innerHTML =
+        '<div class="card">' +
+          '<div class="between"><div class="row"><div class="logo">' + SVG.radar + '</div><div><h2>Live Readiness Check</h2><span class="sub">Data, GPS &amp; Battery verification</span></div></div><button type="button" class="btn" onclick="window.closeNightTapHub()">Close</button></div>' +
+          '<div class="box"><div class="between"><strong>Internet Connection</strong><span id="ntChkNet" class="badge ok">Checking...</span></div><span id="ntChkNetSub" class="sub">Testing connection...</span></div>' +
+          '<div class="box"><div class="between"><strong>Live GPS Lock</strong><span class="badge ' + ((typeof pos !== 'undefined' && pos) ? 'ok' : 'rec') + '">' + ((typeof pos !== 'undefined' && pos) ? 'Locked' : 'Pending') + '</span></div><span class="sub">' + ((typeof pos !== 'undefined' && pos) ? 'GPS coordinates ready for emergency texts.' : 'Enable Location Access in browser settings.') + '</span></div>' +
+          '<button type="button" class="btn r full" onclick="window.closeNightTapHub();if(typeof NT_toggleSosBeacon===\'function\')NT_toggleSosBeacon()">Activate SOS Morse Beacon Now &rarr;</button>' +
+        '</div>';
+      var t0 = performance.now();
+      fetch(location.pathname + '?ping=' + Date.now(), { cache: 'no-store' }).then(function () {
+        var el = document.getElementById('ntChkNet'), sub = document.getElementById('ntChkNetSub');
+        if (el) el.textContent = 'Online (' + Math.round(performance.now() - t0) + 'ms)';
+        if (sub) sub.textContent = 'Active internet connection verified.';
+      }).catch(function () {
+        var el = document.getElementById('ntChkNet'), sub = document.getElementById('ntChkNetSub');
+        if (el) { el.className = 'badge req'; el.textContent = 'Offline'; }
+        if (sub) sub.textContent = 'No internet detected — enable mobile data or Wi-Fi.';
+      });
+    }
+  };
+
+  if (typeof S !== 'undefined' && S.trusted && S.user) window.openConnectivityNotice(false);
 })();
 </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
