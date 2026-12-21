@@ -4567,6 +4567,310 @@ route();
     document.head.appendChild(css);
   }
 })();
+<script>
+// === BATCH 11: Self-Contained Piercing Strobe Card + Working SOS Morse Beacon + Discreet Calculator ===
+(function () {
+  // 1. BUILT-IN PIERCING 3kHz SIREN ENGINE (No external batch dependency)
+  let sirenCtx = null, sirenTimer = null, sirenActive = false;
+
+  window.NT_startSiren = function () {
+    if (sirenActive) return;
+    sirenActive = true;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!sirenCtx) sirenCtx = new AC();
+      if (sirenCtx.state === 'suspended') sirenCtx.resume();
+    } catch (e) {}
+
+    let high = true;
+    function pulseBeep() {
+      if (!sirenActive) return;
+      try {
+        if (sirenCtx) {
+          const osc = sirenCtx.createOscillator();
+          const gain = sirenCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(high ? 3150 : 2450, sirenCtx.currentTime);
+          gain.gain.setValueAtTime(0.95, sirenCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, sirenCtx.currentTime + 0.16);
+          osc.connect(gain);
+          gain.connect(sirenCtx.destination);
+          osc.start();
+          osc.stop(sirenCtx.currentTime + 0.17);
+        }
+      } catch (e) {}
+      high = !high;
+      sirenTimer = setTimeout(pulseBeep, 190);
+    }
+    pulseBeep();
+
+    const btn = document.getElementById('ntMainSirenBtn');
+    if (btn) {
+      btn.textContent = 'STOP PIERCING ALARM';
+      btn.style.background = '#ffffff';
+      btn.style.color = '#991b1b';
+    }
+  };
+
+  window.NT_stopSiren = function () {
+    sirenActive = false;
+    clearTimeout(sirenTimer);
+    const btn = document.getElementById('ntMainSirenBtn');
+    if (btn) {
+      btn.textContent = 'Trigger Piercing Strobe & Alarm';
+      btn.style.background = '#ef4444';
+      btn.style.color = '#ffffff';
+    }
+  };
+
+  window.NT_toggleMainSiren = function () {
+    if (sirenActive) window.NT_stopSiren();
+    else window.NT_startSiren();
+  };
+
+  // Inject the Piercing Strobe & Alarm Card onto the Home Screen (#vHome)
+  function mountHomeSirenCard() {
+    const home = document.getElementById('vHome');
+    if (!home || document.getElementById('ntHomeSirenCard')) return;
+    const card = document.createElement('div');
+    card.id = 'ntHomeSirenCard';
+    card.className = 'card';
+    card.style.borderColor = '#ef4444';
+    card.innerHTML =
+      '<div class="between">' +
+        '<div><strong>Piercing Strobe &amp; Crowd Alarm</strong><span class="sub">3kHz high-pitch alert + SOS Morse visual beacon</span></div>' +
+        '<span class="badge req">Loud</span>' +
+      '</div>' +
+      '<div class="g2" style="margin-top:6px">' +
+        '<button type="button" id="ntMainSirenBtn" class="btn r" onclick="window.NT_toggleMainSiren()">Trigger Piercing Strobe &amp; Alarm</button>' +
+        '<button type="button" class="btn b" onclick="window.NT_toggleSosBeacon()">SOS Morse Beacon</button>' +
+      '</div>';
+    home.appendChild(card);
+  }
+
+  // 2. WORKING SOS MORSE CODE BEACON (Rear Torch + Screen + Optional Siren)
+  let torchStream = null, morseTimer = null, morseRunning = false, beaconSoundOn = false;
+  const SOS_PATTERN = [220,180,220,180,220,420, 620,180,620,180,620,420, 220,180,220,180,220,950];
+
+  window.NT_toggleBeaconSound = function () {
+    beaconSoundOn = !beaconSoundOn;
+    const btn = document.getElementById('ntBeaconSoundBtn');
+    if (btn) {
+      btn.textContent = beaconSoundOn ? 'Piercing Siren: ON (Tap to Mute)' : 'Add Piercing Sound';
+      btn.style.background = beaconSoundOn ? '#f59e0b' : '#1e293b';
+      btn.style.color = beaconSoundOn ? '#1c1100' : '#ffffff';
+    }
+    if (beaconSoundOn) window.NT_startSiren();
+    else window.NT_stopSiren();
+  };
+
+  window.NT_toggleSosBeacon = async function () {
+    if (typeof window.closeTopMenu === 'function') window.closeTopMenu();
+    const existing = document.getElementById('ntSosScreenFlash');
+    if (morseRunning || existing) {
+      morseRunning = false;
+      clearTimeout(morseTimer);
+      if (beaconSoundOn) { window.NT_stopSiren(); beaconSoundOn = false; }
+      if (torchStream) { torchStream.getTracks().forEach(t => t.stop()); torchStream = null; }
+      if (existing) existing.remove();
+      if (typeof toast === 'function') toast('SOS Morse Beacon turned off');
+      return;
+    }
+
+    morseRunning = true;
+    beaconSoundOn = false;
+    const flash = document.createElement('div');
+    flash.id = 'ntSosScreenFlash';
+    flash.style.cssText =
+      'position:fixed;inset:0;z-index:1600;background:#ffffff;color:#000000;display:flex;flex-direction:column;' +
+      'align-items:center;justify-content:center;padding:24px;text-align:center;font-weight:900';
+    flash.innerHTML =
+      '<div style="font-size:2rem;letter-spacing:.08em">SOS MORSE BEACON</div>' +
+      '<div style="font-size:1.7rem;margin-top:6px;letter-spacing:4px">&bull; &bull; &bull; &mdash; &mdash; &mdash; &bull; &bull; &bull;</div>' +
+      '<p style="margin-top:8px;font-size:.9rem">Pulsing rear flashlight &amp; screen in SOS Morse code</p>' +
+      '<div style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:300px;margin-top:22px">' +
+        '<button type="button" id="ntBeaconSoundBtn" style="padding:13px 18px;border-radius:14px;border:2px solid #000;background:#1e293b;color:#fff;font-size:.95rem;font-weight:900;cursor:pointer">Add Piercing Sound</button>' +
+        '<button type="button" id="ntStopSosBtn" style="padding:14px 18px;border-radius:14px;border:3px solid #000;background:#ef4444;color:#fff;font-size:1rem;font-weight:900;cursor:pointer">STOP SOS BEACON</button>' +
+      '</div>';
+    document.body.appendChild(flash);
+    document.getElementById('ntBeaconSoundBtn').onclick = window.NT_toggleBeaconSound;
+    document.getElementById('ntStopSosBtn').onclick = window.NT_toggleSosBeacon;
+
+    let track = null;
+    try {
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        torchStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        track = torchStream.getVideoTracks()[0];
+      }
+    } catch (e) {}
+
+    let step = 0;
+    async function runMorseStep() {
+      if (!morseRunning) return;
+      const isOn = step % 2 === 0;
+      const dur = SOS_PATTERN[step % SOS_PATTERN.length];
+      flash.style.background = isOn ? '#ffffff' : '#090d16';
+      flash.style.color = isOn ? '#000000' : '#ffffff';
+      if (track && track.applyConstraints) {
+        try { await track.applyConstraints({ advanced: [{ torch: isOn }] }); } catch (e) {}
+      }
+      step++;
+      morseTimer = setTimeout(runMorseStep, dur);
+    }
+    runMorseStep();
+  };
+
+  // 3. WORKING ADAPTIVE CALCULATOR + 4-DIGIT PIN + MASTER RECOVERY (2580×2580×2580=)
+  const CALC_PIN_KEY = 'nighttap.calc_pin.v1';
+  const MASTER_RESET_EXPR = '2580×2580×2580';
+
+  ['ntStealthCalc', 'ntCalcPinModal'].forEach(id => { const old = document.getElementById(id); if (old) old.remove(); });
+
+  const calcStyle = document.createElement('style');
+  calcStyle.textContent =
+    '#ntStealthCalc{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;z-index:1650!important;display:none;flex-direction:column;justify-content:flex-end;padding:20px 18px 26px;box-sizing:border-box}' +
+    '#ntStealthCalc.show{display:flex!important}' +
+    '#ntStealthCalc.ios{background:#000!important;color:#fff!important}' +
+    '#ntStealthCalc.sam{background:#0b0e14!important;color:#f8fafc!important}' +
+    '.nt-calc-inner{width:100%;max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:12px}' +
+    '.nt-calc-disp{text-align:right;font-size:3.5rem;font-weight:300;padding:10px 8px;overflow:hidden;white-space:nowrap}' +
+    '.nt-calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px}' +
+    '.nt-ckey{height:66px;border:none;font-size:1.5rem;font-weight:600;cursor:pointer;display:grid;place-items:center}' +
+    '#ntStealthCalc.ios .nt-ckey{border-radius:999px}#ntStealthCalc.ios .nt-ckey.num{background:#333;color:#fff}#ntStealthCalc.ios .nt-ckey.fn{background:#a5a5a5;color:#000}#ntStealthCalc.ios .nt-ckey.op{background:#ff9f0a;color:#fff}' +
+    '#ntStealthCalc.sam .nt-ckey{border-radius:22px}#ntStealthCalc.sam .nt-ckey.num{background:#1c222d;color:#f8fafc}#ntStealthCalc.sam .nt-ckey.fn{background:#262f3d;color:#f87171}#ntStealthCalc.sam .nt-ckey.op{background:#1e293b;color:#38bdf8}#ntStealthCalc.sam .nt-ckey.eq{background:#10b981;color:#fff}';
+  document.head.appendChild(calcStyle);
+
+  const calcOv = document.createElement('div');
+  calcOv.id = 'ntStealthCalc';
+  calcOv.innerHTML =
+    '<div class="nt-calc-inner">' +
+      '<div id="ntCalcDisp" class="nt-calc-disp">0</div>' +
+      '<div class="nt-calc-grid">' +
+        ['C','±','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','='].map(k => {
+          const isOp = ['÷','×','−','+'].includes(k), isEq = k === '=', isFn = ['C','±','%'].includes(k);
+          const cls = isEq ? 'op eq' : (isOp ? 'op' : (isFn ? 'fn' : 'num'));
+          const span = k === '0' ? 'grid-column:span 2;' : '';
+          return '<button type="button" class="nt-ckey ' + cls + '" data-k="' + k + '" style="' + span + '">' + k + '</button>';
+        }).join('') +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(calcOv);
+
+  const pinModal = document.createElement('div');
+  pinModal.id = 'ntCalcPinModal';
+  pinModal.style.cssText = 'position:fixed;inset:0;background:rgba(3,5,10,0.94);backdrop-filter:blur(8px);z-index:1640;display:none;align-items:center;justify-content:center;padding:16px';
+  pinModal.innerHTML =
+    '<div id="ntCalcPinStep1" style="background:#0f172a;border:2px solid #a855f7;border-radius:18px;width:100%;max-width:380px;padding:18px;display:flex;flex-direction:column;gap:11px;text-align:center">' +
+      '<strong style="font-size:1.05rem;color:#ffffff">Set 4-Digit Calculator Exit PIN</strong>' +
+      '<p class="sub" style="color:#cbd5e1;font-size:.82rem">Type your <strong>4-digit PIN</strong> and press <strong>=</strong> inside the calculator to return to NightTap.</p>' +
+      '<div id="ntCalcPinErr" class="ban rd" style="text-align:left;font-weight:700"></div>' +
+      '<input id="ntCalcPinInput" type="tel" inputmode="numeric" placeholder="Enter 4 digits (e.g. 2580)" style="text-align:center;font-size:1.3rem;letter-spacing:6px;font-weight:800">' +
+      '<div class="g2"><button type="button" id="ntCalcPinCancel" class="btn">Cancel</button><button type="button" id="ntCalcPinSave" class="btn g">Save PIN</button></div>' +
+    '</div>' +
+    '<div id="ntCalcPinStep2" class="hidden" style="background:#0f172a;border:2px solid #10b981;border-radius:18px;width:100%;max-width:390px;padding:18px;display:flex;flex-direction:column;gap:12px;text-align:center">' +
+      '<strong style="font-size:1.05rem;color:#ffffff">PIN Saved — Save Your Reset Code</strong>' +
+      '<p class="sub" style="color:#e2e8f0;font-size:.82rem">If you ever forget your PIN, type <strong>2580 × 2580 × 2580 =</strong> on the calculator to reset it and set a new code.</p>' +
+      '<button type="button" id="ntCopyRecoveryBtn" class="btn b full">Copy Reset Code to Notes</button>' +
+      '<button type="button" id="ntProceedCalcBtn" class="btn g full" style="font-weight:800">Done &amp; Continue &rarr;</button>' +
+    '</div>';
+  document.body.appendChild(pinModal);
+
+  let launchAfterSave = false, savedPinCache = '2580', calcExpr = '';
+
+  function openPinPrompt(shouldLaunch) {
+    launchAfterSave = shouldLaunch;
+    document.getElementById('ntCalcPinStep1').classList.remove('hidden');
+    document.getElementById('ntCalcPinStep2').classList.add('hidden');
+    const inp = document.getElementById('ntCalcPinInput'), err = document.getElementById('ntCalcPinErr');
+    inp.value = localStorage.getItem(CALC_PIN_KEY) || '';
+    err.classList.remove('show');
+    pinModal.style.display = 'flex';
+    setTimeout(() => inp.focus(), 60);
+  }
+
+  function launchCalculatorNow(pin) {
+    const isApple = (typeof S !== 'undefined' && S.style === 'ios') || /iPhone|iPad|iPod|Mac/i.test(navigator.userAgent || '');
+    calcOv.className = 'show ' + (isApple ? 'ios' : 'sam');
+    calcExpr = '';
+    document.getElementById('ntCalcDisp').textContent = '0';
+    if (typeof toast === 'function') toast('Discreet Calculator active — type ' + pin + ' then press = to exit');
+  }
+
+  calcOv.querySelectorAll('.nt-ckey').forEach(btn => {
+    btn.onclick = () => {
+      const k = btn.dataset.k, disp = document.getElementById('ntCalcDisp'), savedPin = localStorage.getItem(CALC_PIN_KEY) || '2580';
+      if (k === 'C') { calcExpr = ''; disp.textContent = '0'; return; }
+      if (k === '=') {
+        const cleanExpr = calcExpr.trim();
+        if (cleanExpr === MASTER_RESET_EXPR) {
+          calcExpr = ''; disp.textContent = '0';
+          localStorage.removeItem(CALC_PIN_KEY);
+          calcOv.classList.remove('show');
+          if (typeof toast === 'function') toast('Master reset triggered — set a new 4-digit PIN');
+          openPinPrompt(false);
+          return;
+        }
+        if (cleanExpr === savedPin) {
+          calcExpr = ''; disp.textContent = '0';
+          calcOv.classList.remove('show');
+          if (typeof toast === 'function') toast('NightTap unlocked');
+          return;
+        }
+        try {
+          const safe = cleanExpr.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+          calcExpr = String(Function('"use strict";return (' + safe + ')')());
+          disp.textContent = calcExpr;
+        } catch (e) { disp.textContent = 'Error'; calcExpr = ''; }
+        return;
+      }
+      if (['±', '%'].includes(k)) return;
+      calcExpr += k; disp.textContent = calcExpr;
+    };
+  });
+
+  document.getElementById('ntCalcPinCancel').onclick = () => { pinModal.style.display = 'none'; };
+  document.getElementById('ntCalcPinSave').onclick = () => {
+    const val = (document.getElementById('ntCalcPinInput').value || '').trim();
+    const err = document.getElementById('ntCalcPinErr');
+    if (!/^\d{4}$/.test(val)) {
+      err.textContent = 'Password did not go through — password is required to be exactly 4 digits (numbers 0–9 only).';
+      err.classList.add('show');
+      return;
+    }
+    err.classList.remove('show');
+    localStorage.setItem(CALC_PIN_KEY, val);
+    savedPinCache = val;
+    document.getElementById('ntCalcPinStep1').classList.add('hidden');
+    document.getElementById('ntCalcPinStep2').classList.remove('hidden');
+  };
+  document.getElementById('ntCopyRecoveryBtn').onclick = function () {
+    if (typeof window.NT_copyDirectLink === 'function') {
+      window.NT_copyDirectLink('NightTap Calculator Recovery: Type 2580 × 2580 × 2580 = to reset PIN', 'Reset Code');
+    }
+    this.textContent = 'Copied — Paste into Notes';
+  };
+  document.getElementById('ntProceedCalcBtn').onclick = () => {
+    pinModal.style.display = 'none';
+    if (launchAfterSave) launchCalculatorNow(savedPinCache);
+    else if (typeof toast === 'function') toast('Calculator PIN updated: ' + savedPinCache);
+  };
+
+  window.NT_openStealthCalc = function () {
+    if (typeof window.closeTopMenu === 'function') window.closeTopMenu();
+    const existing = localStorage.getItem(CALC_PIN_KEY);
+    if (!existing || !/^\d{4}$/.test(existing)) return openPinPrompt(true);
+    launchCalculatorNow(existing);
+  };
+  window.NT_resetCalcPin = function () {
+    if (typeof window.closeTopMenu === 'function') window.closeTopMenu();
+    openPinPrompt(false);
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountHomeSirenCard);
+  else mountHomeSirenCard();
+})();
+</script>
+
 </script>
 </body>
 </html>
