@@ -3800,7 +3800,7 @@ route();
     injectSirenControls();
   }
 })();
-</script>
+<script>
 // === BATCH 10 (PART 1): Connectivity Notice + SOS Morse Torch/Beacon + Adaptive 4-Digit Calculator & Recovery ===
 (function () {
   const safeEsc = window.NT_safeEsc || (s => String(s || '').replace(/[&<>"']/g, c => ({
@@ -3832,9 +3832,7 @@ route();
     if (typeof toast === 'function') toast('Copied ' + label + ' — paste where needed');
   };
 
-  // ---------------------------------------------------------
   // 1. CONSOLIDATED STYLES
-  // ---------------------------------------------------------
   const st = document.createElement('style');
   st.id = 'ntBatch10Style';
   st.textContent = `
@@ -3926,9 +3924,7 @@ route();
   `;
   document.head.appendChild(st);
 
-  // ---------------------------------------------------------
-  // 2. TRUE SOS MORSE CODE (••• ——— •••) REAR TORCH + SCREEN + OPTIONAL SIREN
-  // ---------------------------------------------------------
+  // 2. TRUE SOS MORSE CODE REAR TORCH + SCREEN + OPTIONAL SIREN
   let torchStream = null, morseTimer = null, morseRunning = false, beaconSoundOn = false;
   const SOS_PATTERN = [220,180,220,180,220,420, 620,180,620,180,620,420, 220,180,220,180,220,950];
 
@@ -4000,9 +3996,7 @@ route();
     runMorseStep();
   };
 
-  // ---------------------------------------------------------
   // 3. ADAPTIVE CALCULATOR + STRICT 4-DIGIT PIN + MASTER RECOVERY (2580×2580×2580=)
-  // ---------------------------------------------------------
   const CALC_PIN_KEY = 'nighttap.calc_pin.v1';
   const MASTER_RESET_EXPR = '2580×2580×2580';
   const MASTER_RESET_DISPLAY = '2580 × 2580 × 2580 =';
@@ -4157,7 +4151,8 @@ route();
     openPinPrompt(false);
   };
 })();
-
+</script>
+<script>
 // === BATCH 10 (PART 2): Connectivity Notice + L/R Menu + Low-Battery Hook + UK SIM & Safety Store + Search Helpers ===
 (function () {
   const safeEsc = window.NT_safeEsc || (s => String(s || '').replace(/[&<>"']/g, c => ({
@@ -4175,9 +4170,7 @@ route();
     help: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
   };
 
-  // ---------------------------------------------------------
   // 1. CRITICAL CONNECTIVITY NOTICE MODAL
-  // ---------------------------------------------------------
   const CONN_ACK_KEY = 'nighttap.conn_ack.v1';
   let connSlowMode = false, connHighContrast = false;
 
@@ -4197,7 +4190,7 @@ route();
         </div>
       </div>
       <p class="sub" style="color:#f8fafc;font-size:.84rem;line-height:1.48">
-        NightTap runs natively on your phone's browser and therefore <strong>requires an active cellular data or Wi-Fi connection at all times of use</strong>.
+        NightTap runs natively on your phone&#39;s browser and therefore <strong>requires an active cellular data or Wi-Fi connection at all times of use</strong>.
       </p>
       <div class="box" style="border-color:#334155">
         <span class="sub" style="color:#fde68a;font-size:.8rem;line-height:1.45">
@@ -4274,9 +4267,7 @@ route();
     window.completeSignIn._ntConnWrap = true;
   }
 
-  // ---------------------------------------------------------
   // 2. LEFT / RIGHT TOP-CORNER MENU + LOW-BATTERY BEACON HOOK
-  // ---------------------------------------------------------
   const MENU_SIDE_KEY = 'nighttap.menu_side.v1';
   const menuDrop = document.createElement('div');
   menuDrop.id = 'ntMenuDrop';
@@ -4327,11 +4318,9 @@ route();
     }
   }
 
-  // ---------------------------------------------------------
   // 3. UK TOP 10 SIM PLANS + SAFETY KIT STORE + SEARCH-BAR HELPERS
-  // ---------------------------------------------------------
   const UK_DATA_PLANS = [
-    { rank: '#1 Best Overall Coverage', markText: 'EE', markBg: '#007b85', markFg: '#ffe600', markFont: '1.25rem', brand: 'EE UK', networkNote: 'UK\'s #1 5G Network Coverage', gradient: 'linear-gradient(135deg,#005f6b,#007b85)', planName: 'EE 25GB / 100GB 5G SIM Only', data: '25GB – 100GB 5G', price: 'From £13 / mo', term: '30-Day or 24-Mo', perk: 'Stay Connected reserve data + UK-wide 5G reliability', url: 'https://ee.co.uk' },
+    { rank: '#1 Best Overall Coverage', markText: 'EE', markBg: '#007b85', markFg: '#ffe600', markFont: '1.25rem', brand: 'EE UK', networkNote: 'UK&#39;s #1 5G Network Coverage', gradient: 'linear-gradient(135deg,#005f6b,#007b85)', planName: 'EE 25GB / 100GB 5G SIM Only', data: '25GB – 100GB 5G', price: 'From £13 / mo', term: '30-Day or 24-Mo', perk: 'Stay Connected reserve data + UK-wide 5G reliability', url: 'https://ee.co.uk' },
     { rank: '#2 Best High-Data Value', markText: 'O2', markBg: '#0019a5', markFg: '#ffffff', markFont: '1.25rem', brand: 'O2 UK', networkNote: 'O2 Priority + EU Roaming', gradient: 'linear-gradient(135deg,#00127a,#0050d0)', planName: 'O2 Classic 80GB 5G SIM Only', data: '80GB 5G Data', price: '£10 / mo', term: '1-Month / 12-Mo', perk: 'O2 Priority venue perks + up to 25GB EU roaming', url: 'https://o2.co.uk' },
     { rank: '#3 Best Student & Social Data', markText: 'VOXI', markBg: '#0a0a0c', markFg: '#38bdf8', markFont: '.95rem', brand: 'VOXI by Vodafone', networkNote: 'Powered by Vodafone 5G', gradient: 'linear-gradient(135deg,#111827,#3730a3)', planName: 'VOXI 60GB + Unlimited Social', data: '60GB + Endless Social', price: '£12 / mo', term: '30-Day Rolling', perk: 'WhatsApp, Instagram, TikTok & Maps never use your allowance', url: 'https://voxi.co.uk' },
     { rank: '#4 Best No-Contract Unlimited', markText: 'SMARTY', markBg: '#059669', markFg: '#ffffff', markFont: '.78rem', brand: 'SMARTY Mobile', networkNote: 'Powered by Three 5G', gradient: 'linear-gradient(135deg,#064e3b,#059669)', planName: 'SMARTY Unlimited 5G 1-Month', data: 'Unlimited 5G', price: '£20 / mo', term: 'Cancel Anytime', perk: 'Zero credit check, no mid-contract price rises, EU roaming', url: 'https://smarty.co.uk' },
@@ -4340,7 +4329,7 @@ route();
     { rank: '#7 Best Reliable 5G Network', markText: 'VODA', markBg: '#e60000', markFg: '#ffffff', markFont: '.86rem', brand: 'Vodafone UK', networkNote: 'VeryMe Rewards + 5G', gradient: 'linear-gradient(135deg,#991b1b,#dc2626)', planName: 'Vodafone 50GB Red / Basics SIM', data: '50GB Data', price: 'From £12 / mo', term: '12-Mo or 24-Mo', perk: 'VeryMe weekly rewards + strong UK indoor signal', url: 'https://vodafone.co.uk' },
     { rank: '#8 Best Flexible Community SIM', markText: 'gg', markBg: '#111827', markFg: '#f472b6', markFont: '1.35rem', brand: 'giffgaff', networkNote: 'Powered by O2 UK', gradient: 'linear-gradient(135deg,#1f2937,#be185d)', planName: 'giffgaff 25GB Monthly Rolling', data: '25GB 5G Data', price: '£10 / mo', term: '30-Day Rolling', perk: 'Change or cancel anytime + free giffgaff-to-giffgaff calls', url: 'https://giffgaff.com' },
     { rank: '#9 Best Data Rollover Plan', markText: 'iD', markBg: '#0f766e', markFg: '#5eead4', markFont: '1.3rem', brand: 'iD Mobile', networkNote: 'Powered by Three UK', gradient: 'linear-gradient(135deg,#115e59,#0d9488)', planName: 'iD Mobile 50GB Data Rollover', data: '50GB + Rollover', price: '£10 / mo', term: '1-Month Rolling', perk: 'Unused data automatically rolls into next month + bill capping', url: 'https://idmobile.co.uk' },
-    { rank: '#10 Best Instant eSIM Backup', markText: 'LYCA', markBg: '#1d4ed8', markFg: '#fde047', markFont: '.86rem', brand: 'Lyca Mobile UK', networkNote: 'Powered by EE Network', gradient: 'linear-gradient(135deg,#1e3a8a,#2563eb)', planName: 'Lyca UK Plan Smart 20GB eSIM', data: '20GB 5G Data', price: '£7.90 / mo', term: '30-Day Prepaid', perk: 'Instant QR eSIM setup in minutes on EE\'s UK network', url: 'https://lycamobile.co.uk' }
+    { rank: '#10 Best Instant eSIM Backup', markText: 'LYCA', markBg: '#1d4ed8', markFg: '#fde047', markFont: '.86rem', brand: 'Lyca Mobile UK', networkNote: 'Powered by EE Network', gradient: 'linear-gradient(135deg,#1e3a8a,#2563eb)', planName: 'Lyca UK Plan Smart 20GB eSIM', data: '20GB 5G Data', price: '£7.90 / mo', term: '30-Day Prepaid', perk: 'Instant QR eSIM setup in minutes on EE&#39;s UK network', url: 'https://lycamobile.co.uk' }
   ];
 
   const SAFETY_GEAR_ITEMS = [
@@ -4387,7 +4376,7 @@ route();
             <div class="nt-pcard-banner" style="background:${p.gradient}">
               <div class="nt-brand-lockup">
                 <div class="nt-brand-mark" style="background:${p.markBg};color:${p.markFg};font-size:${p.markFont}">${safeEsc(p.markText)}</div>
-                <div><div class="nt-pcard-brand">${safeEsc(p.brand)}</div><div class="nt-pcard-subbrand">${safeEsc(p.networkNote)}</div></div>
+                <div><div class="nt-pcard-brand">${safeEsc(p.brand)}</div><div class="nt-pcard-subbrand">${p.networkNote}</div></div>
               </div>
               <span class="nt-pcard-rank">${safeEsc(p.rank)}</span>
             </div>
@@ -4397,10 +4386,10 @@ route();
                 <div class="nt-spec-pill"><span>Data Allowance</span><strong>${safeEsc(p.data)}</strong></div>
                 <div class="nt-spec-pill"><span>Contract Term</span><strong>${safeEsc(p.term)}</strong></div>
               </div>
-              <span class="sub" style="color:#e2e8f0">${safeEsc(p.perk)}</span>
+              <span class="sub" style="color:#e2e8f0">${p.perk}</span>
               <div class="g2" style="margin-top:3px">
                 <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="btn g" style="text-align:center;text-decoration:none">Open Deals &rarr;</a>
-                <button type="button" class="btn" style="border:1px solid #334155" onclick="window.NT_copyDirectLink('${p.url}','${safeEsc(p.brand).replace(/'/g, "\\'")}')">Copy Direct Link</button>
+                <button type="button" class="btn" style="border:1px solid #334155" onclick="window.NT_copyDirectLink('${p.url}','${safeEsc(p.brand)}')">Copy Direct Link</button>
               </div>
             </div>
           </div>
@@ -4458,13 +4447,13 @@ route();
               <p class="sub" style="color:#e2e8f0;font-size:.8rem">${safeEsc(item.desc)}</p>
               <div class="g2" style="margin-top:3px">
                 <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="btn g" style="text-align:center;text-decoration:none">View Product &rarr;</a>
-                <button type="button" class="btn" style="border:1px solid #334155" onclick="window.NT_copyDirectLink('${item.url}','${safeEsc(item.name).replace(/'/g, "\\'")}')">Copy Direct Link</button>
+                <button type="button" class="btn" style="border:1px solid #334155" onclick="window.NT_copyDirectLink('${item.url}','${safeEsc(item.name)}')">Copy Direct Link</button>
               </div>
               <div style="background:#090d16;border:1px dashed #475569;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;margin-top:2px">
                 <span class="sub" style="font-size:.71rem;color:#cbd5e1">Link redirected? Copy &amp; paste into <strong>${safeEsc(item.searchWhere)}</strong>:</span>
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
                   <code style="background:#121826;border:1px solid #1f293d;border-radius:6px;padding:5px 8px;font-size:.73rem;color:#6ee7b7;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${safeEsc(item.searchTerm)}</code>
-                  <button type="button" class="btn b" style="padding:6px 10px;font-size:.72rem;flex-shrink:0" onclick="window.NT_copyDirectLink('${safeEsc(item.searchTerm).replace(/'/g, "\\'")}','search keyword')">Copy Search</button>
+                  <button type="button" class="btn b" style="padding:6px 10px;font-size:.72rem;flex-shrink:0" onclick="window.NT_copyDirectLink('${safeEsc(item.searchTerm)}','search keyword')">Copy Search</button>
                 </div>
               </div>
             </div>
@@ -4538,6 +4527,27 @@ route();
   if (typeof S !== 'undefined' && S.trusted && S.user) window.openConnectivityNotice(false);
 })();
 </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
