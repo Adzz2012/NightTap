@@ -4708,9 +4708,235 @@ route();
 
   if (typeof S !== 'undefined' && S.trusted && S.user) window.openConnectivityNotice(false);
 })();
+<script>
+// === NIGHTTAP (PART C): Piercing 3.2kHz Strobe Alarm + Camera Privacy Gate + Low-Glare B&W Contrast Mode ===
+(function () {
+  // 1. GLOBAL LOW-GLARE BLACK & WHITE CONTRAST MODE (Soft Monochrome + Subtle Button Highlights)
+  var BW_MODE_KEY = 'nighttap.bw_contrast.v1';
+  var bwStyle = document.createElement('style');
+  bwStyle.id = 'ntBwContrastStyle';
+  bwStyle.textContent =
+    'body.nt-bw-mode, body.nt-bw-mode #scrApp, body.nt-bw-mode #scrAuth, body.nt-bw-mode #scrSetup {' +
+      'background: #050505 !important; color: #f4f4f5 !important;' +
+    '}' +
+    'body.nt-bw-mode .card, body.nt-bw-mode .box, body.nt-bw-mode .tile, body.nt-bw-mode .nt-pcard, body.nt-bw-mode #ntMenuDrop, body.nt-bw-mode .nt-conn-card {' +
+      'background: #111111 !important; background-image: none !important; color: #f4f4f5 !important;' +
+      'border: 1.5px solid rgba(255,255,255,0.28) !important; box-shadow: 0 0 10px rgba(255,255,255,0.06) !important;' +
+    '}' +
+    'body.nt-bw-mode .nt-pcard-banner {' +
+      'background: #1a1a1a !important; background-image: none !important; border-bottom: 1px solid rgba(255,255,255,0.25) !important;' +
+    '}' +
+    'body.nt-bw-mode button, body.nt-bw-mode .btn, body.nt-bw-mode a.btn, body.nt-bw-mode .nt-mitem, body.nt-bw-mode .help-corner {' +
+      'background: #18181b !important; background-image: none !important; color: #ffffff !important;' +
+      'border: 1.5px solid rgba(255,255,255,0.48) !important;' +
+      'box-shadow: 0 0 0 1px rgba(255,255,255,0.12), 0 2px 8px rgba(255,255,255,0.08) !important;' +
+    '}' +
+    'body.nt-bw-mode button:active, body.nt-bw-mode .btn:active {' +
+      'background: #ffffff !important; color: #000000 !important;' +
+    '}' +
+    'body.nt-bw-mode input, body.nt-bw-mode select, body.nt-bw-mode textarea {' +
+      'background: #09090b !important; color: #ffffff !important; border: 1.5px solid rgba(255,255,255,0.4) !important;' +
+    '}' +
+    'body.nt-bw-mode .sub, body.nt-bw-mode p, body.nt-bw-mode span, body.nt-bw-mode strong, body.nt-bw-mode h1, body.nt-bw-mode h2, body.nt-bw-mode h3, body.nt-bw-mode label {' +
+      'color: #e4e4e7 !important;' +
+    '}' +
+    'body.nt-bw-mode .badge {' +
+      'background: #27272a !important; color: #ffffff !important; border: 1px solid rgba(255,255,255,0.45) !important;' +
+    '}';
+  document.head.appendChild(bwStyle);
+
+  function syncBwLabels(isOn) {
+    var cardBtn = document.getElementById('ntBwCardBtn');
+    var menuLbl = document.getElementById('ntBwMenuLabel');
+    if (cardBtn) cardBtn.textContent = isOn ? 'B&W Mode: ON' : 'B&W Mode: OFF';
+    if (menuLbl) menuLbl.textContent = isOn ? 'B&W Contrast Mode: ON' : 'B&W Contrast Mode: OFF';
+  }
+
+  window.NT_toggleBwMode = function () {
+    var next = !document.body.classList.contains('nt-bw-mode');
+    document.body.classList.toggle('nt-bw-mode', next);
+    localStorage.setItem(BW_MODE_KEY, next ? '1' : '0');
+    syncBwLabels(next);
+    if (typeof toast === 'function') toast(next ? 'Low-glare Black & White mode ON' : 'Standard colour theme restored');
+  };
+
+  if (localStorage.getItem(BW_MODE_KEY) === '1') {
+    document.body.classList.add('nt-bw-mode');
+  }
+
+  // Add B&W Contrast toggle to Top-Corner Menu if present
+  var menuDrop = document.getElementById('ntMenuDrop');
+  if (menuDrop && !document.getElementById('ntBwMenuItem')) {
+    var bwItem = document.createElement('button');
+    bwItem.id = 'ntBwMenuItem';
+    bwItem.type = 'button';
+    bwItem.className = 'nt-mitem';
+    bwItem.onclick = function () { window.NT_toggleBwMode(); };
+    bwItem.innerHTML =
+      '<span class="nt-mitem-left">' +
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 000 18V3z" fill="#ffffff"/></svg>' +
+        '<span id="ntBwMenuLabel">B&amp;W Contrast Mode: OFF</span>' +
+      '</span><span>◐</span>';
+    menuDrop.insertBefore(bwItem, menuDrop.firstChild);
+    syncBwLabels(document.body.classList.contains('nt-bw-mode'));
+  }
+
+  // 2. REAL 3.2kHz DUAL-TONE PIERCING SIREN WAV AUDIO BLOB (Bypasses iPhone Silent Switch)
+  function buildSirenWavUrl() {
+    var sampleRate = 22050, seconds = 0.36, numSamples = Math.floor(sampleRate * seconds);
+    var buffer = new ArrayBuffer(44 + numSamples * 2);
+    var view = new DataView(buffer);
+    function writeStr(off, s) { for (var i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); }
+    writeStr(0, 'RIFF'); view.setUint32(4, 36 + numSamples * 2, true); writeStr(8, 'WAVE');
+    writeStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true); view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true); view.setUint16(34, 16, true); writeStr(36, 'data');
+    view.setUint32(40, numSamples * 2, true);
+
+    for (var i = 0; i < numSamples; i++) {
+      var t = i / sampleRate;
+      var freq = t < 0.18 ? 3250 : 2550;
+      var sample = Math.sin(2 * Math.PI * freq * t) > 0 ? 0.99 : -0.99;
+      view.setInt16(44 + i * 2, sample * 32767, true);
+    }
+    return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+  }
+
+  var sirenAudio = new Audio();
+  sirenAudio.loop = true;
+  sirenAudio.preload = 'auto';
+  try { sirenAudio.src = buildSirenWavUrl(); } catch (e) {}
+
+  var sirenActive = false;
+  var strobeTimer = null;
+
+  window.NT_startSiren = function () {
+    if (sirenActive) return;
+    sirenActive = true;
+
+    try {
+      sirenAudio.volume = 1.0;
+      sirenAudio.currentTime = 0;
+      var p = sirenAudio.play();
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+
+    var ov = document.getElementById('ntPiercingStrobeOv');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'ntPiercingStrobeOv';
+      ov.style.cssText =
+        'position:fixed;inset:0;z-index:1680;background:#ef4444;color:#ffffff;display:flex;flex-direction:column;' +
+        'align-items:center;justify-content:center;padding:24px;text-align:center;font-weight:900';
+      ov.innerHTML =
+        '<div style="font-size:2.1rem;letter-spacing:.06em">PIERCING ALARM ACTIVE</div>' +
+        '<p style="margin-top:8px;font-size:.95rem">3.2kHz high-pitch crowd alert + visual strobe</p>' +
+        '<button type="button" id="ntStopPiercingBtn" style="margin-top:24px;padding:16px 28px;border-radius:16px;border:3px solid #000;background:#ffffff;color:#991b1b;font-size:1.05rem;font-weight:900;cursor:pointer">STOP ALARM &amp; STROBE</button>';
+      document.body.appendChild(ov);
+      document.getElementById('ntStopPiercingBtn').onclick = window.NT_stopSiren;
+    }
+
+    var flashRed = true;
+    var isBw = document.body.classList.contains('nt-bw-mode');
+    strobeTimer = setInterval(function () {
+      if (!sirenActive) return;
+      flashRed = !flashRed;
+      if (isBw) {
+        ov.style.background = flashRed ? '#111111' : '#ffffff';
+        ov.style.color = flashRed ? '#ffffff' : '#000000';
+      } else {
+        ov.style.background = flashRed ? '#ef4444' : '#ffffff';
+        ov.style.color = flashRed ? '#ffffff' : '#991b1b';
+      }
+    }, 180);
+  };
+
+  window.NT_stopSiren = function () {
+    sirenActive = false;
+    clearInterval(strobeTimer);
+    try { sirenAudio.pause(); sirenAudio.currentTime = 0; } catch (e) {}
+    var ov = document.getElementById('ntPiercingStrobeOv');
+    if (ov) ov.remove();
+  };
+
+  window.NT_toggleSiren = function () {
+    if (sirenActive) window.NT_stopSiren();
+    else window.NT_startSiren();
+  };
+
+  // 3. MOUNT PIERCING STROBE & ALARM + B&W CONTRAST CARD DIRECTLY INTO DASHBOARD (#scrApp / .stack)
+  function mountPiercingCard() {
+    if (document.getElementById('ntHomeSirenCard')) return;
+
+    var container =
+      document.querySelector('#scrApp .stack') ||
+      document.getElementById('scrApp') ||
+      document.querySelector('.stack');
+
+    if (!container) return;
+
+    var isBw = document.body.classList.contains('nt-bw-mode');
+    var card = document.createElement('div');
+    card.id = 'ntHomeSirenCard';
+    card.className = 'card';
+    card.style.cssText = 'border:2px solid #ef4444;background:linear-gradient(135deg,#1f1018,#121826);margin-bottom:10px';
+    card.innerHTML =
+      '<div class="between">' +
+        '<div><strong style="color:#fca5a5;font-size:.98rem">Piercing Strobe &amp; Crowd Alarm</strong><span class="sub">3.2kHz loud siren + full-screen strobe + SOS torch</span></div>' +
+        '<span class="badge req">Max Alert</span>' +
+      '</div>' +
+      '<div class="g2" style="margin-top:8px">' +
+        '<button type="button" class="btn r" style="font-weight:900" onclick="window.NT_toggleSiren()">Piercing Strobe &amp; Alarm</button>' +
+        '<button type="button" class="btn b" style="font-weight:800" onclick="window.NT_toggleSosBeacon()">SOS Morse Torch</button>' +
+      '</div>' +
+      '<button type="button" id="ntBwCardBtn" class="btn full" style="margin-top:6px;border:1px solid rgba(255,255,255,0.35)" onclick="window.NT_toggleBwMode()">' +
+        (isBw ? 'B&W Mode: ON' : 'B&W Mode: OFF') +
+      '</button>' +
+      '<span class="sub" style="font-size:.71rem;color:#cbd5e1;margin-top:6px;display:block">' +
+        'Camera Privacy Note: NightTap accesses your camera solely to flash your rear LED flashlight for SOS Morse signaling and does NOT record or store any footage.' +
+      '</span>';
+
+    var allCards = container.querySelectorAll('.card, .tile, button');
+    var target = null;
+    for (var i = 0; i < allCards.length; i++) {
+      if (/Birmingham Security|Emergency/i.test(allCards[i].textContent || '')) {
+        target = allCards[i];
+        break;
+      }
+    }
+    if (target && target.parentNode === container) {
+      container.insertBefore(card, target);
+    } else {
+      container.appendChild(card);
+    }
+  }
+
+  mountPiercingCard();
+  setInterval(mountPiercingCard, 1000);
+
+  // 4. CAMERA FLASH PRIVACY DISCLOSURE GATE BEFORE ACTIVATING SOS MORSE TORCH
+  var origSos = window.NT_toggleSosBeacon;
+  var camAck = false;
+  if (typeof origSos === 'function') {
+    window.NT_toggleSosBeacon = function () {
+      var isAlreadyOn = !!document.getElementById('ntSosScreenFlash');
+      if (!isAlreadyOn && !camAck) {
+        var ok = confirm(
+          'Camera Flash Privacy Notice:\n\n' +
+          'NightTap accesses your camera solely to flash your rear LED flashlight for SOS Morse signaling and does NOT record, capture, or store any footage.\n\n' +
+          'Tap OK to activate the SOS Morse Beacon.'
+        );
+        if (!ok) return;
+        camAck = true;
+      }
+      return origSos.apply(this, arguments);
+    };
+  }
+})();
 </script>
 </body>
 </html>
+
 
 
 
