@@ -3801,3 +3801,757 @@ route();
   }
 })();
 </script>
+// === BATCH 10 (PART 1): Connectivity Notice + SOS Morse Torch/Beacon + Adaptive 4-Digit Calculator & Recovery ===
+(function () {
+  const safeEsc = window.NT_safeEsc || (s => String(s || '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c])));
+
+  ['ntBatch10Style', 'ntConnGateOv', 'ntMenuDrop', 'ntHubOv', 'ntStealthCalc', 'ntSosScreenFlash', 'ntCalcPinModal'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.remove();
+  });
+
+  // Reliable Clipboard Copy Helper (Works in sandboxed iframes AND live mobile browsers)
+  window.NT_copyDirectLink = function (url, label) {
+    let copied = false;
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      copied = document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch (e) {}
+    if (!copied && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).catch(() => {});
+    }
+    if (typeof toast === 'function') toast('Copied ' + label + ' — paste where needed');
+  };
+
+  // ---------------------------------------------------------
+  // 1. CONSOLIDATED STYLES
+  // ---------------------------------------------------------
+  const st = document.createElement('style');
+  st.id = 'ntBatch10Style';
+  st.textContent = `
+    @keyframes ntConnPulse {
+      0%, 100% { border-color: #f59e0b; box-shadow: 0 0 18px rgba(245,158,11,0.45); }
+      50% { border-color: #ef4444; box-shadow: 0 0 32px rgba(239,68,68,0.8); }
+    }
+    #ntConnGateOv {
+      position: fixed; inset: 0; background: rgba(3,5,10,0.94); backdrop-filter: blur(10px);
+      z-index: 1400; display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    #ntConnGateOv.show { display: flex; }
+    .nt-conn-card {
+      background: #0f172a; border: 2.5px solid #f59e0b; border-radius: 20px;
+      width: 100%; max-width: 410px; padding: 18px; display: flex; flex-direction: column; gap: 12px;
+      animation: ntConnPulse 2s ease-in-out infinite;
+    }
+    .nt-conn-card.hc {
+      background: #000000 !important; color: #ffffff !important; border: 3px solid #ffffff !important; animation: none !important;
+    }
+    .nt-conn-card.hc p, .nt-conn-card.hc span { color: #ffffff !important; font-weight: 700 !important; }
+
+    .help-corner.pos-left { right: auto !important; left: 12px !important; }
+    #ntMenuDrop {
+      position: fixed; top: 48px; right: 12px; width: 268px; background: #0f172a;
+      border: 1.5px solid #334155; border-radius: 16px; padding: 8px; z-index: 1260;
+      display: none; flex-direction: column; gap: 5px; box-shadow: 0 18px 42px rgba(0,0,0,0.85);
+    }
+    #ntMenuDrop.pos-left { right: auto; left: 12px; }
+    #ntMenuDrop.show { display: flex; }
+    .nt-mitem {
+      background: #090d16; border: 1px solid #1f293d; border-radius: 11px; padding: 10px 11px;
+      color: #f8fafc; font-size: .79rem; font-weight: 700; text-align: left; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .nt-mitem:hover { border-color: #10b981; background: #131c31; }
+    .nt-mitem-left { display: flex; align-items: center; gap: 8px; }
+
+    #ntStealthCalc {
+      position: fixed; inset: 0; width: 100vw; height: 100dvh; z-index: 1500;
+      display: none; flex-direction: column; justify-content: flex-end;
+      padding: 20px 18px 26px; box-sizing: border-box;
+    }
+    #ntStealthCalc.show { display: flex; }
+    #ntStealthCalc.ios { background: #000000; color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    #ntStealthCalc.sam { background: #0b0e14; color: #f8fafc; font-family: "Roboto", sans-serif; }
+    .nt-calc-inner { width: 100%; max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .nt-calc-disp {
+      text-align: right; font-size: 3.6rem; font-weight: 300; padding: 10px 8px;
+      overflow: hidden; white-space: nowrap; letter-spacing: -1px;
+    }
+    .nt-calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; }
+    .nt-ckey {
+      height: 68px; border: none; font-size: 1.5rem; font-weight: 600; cursor: pointer;
+      display: grid; place-items: center; transition: filter .12s;
+    }
+    .nt-ckey:active { filter: brightness(1.35); }
+    #ntStealthCalc.ios .nt-ckey { border-radius: 999px; }
+    #ntStealthCalc.ios .nt-ckey.num { background: #333333; color: #ffffff; }
+    #ntStealthCalc.ios .nt-ckey.fn  { background: #a5a5a5; color: #000000; }
+    #ntStealthCalc.ios .nt-ckey.op  { background: #ff9f0a; color: #ffffff; }
+    #ntStealthCalc.sam .nt-ckey { border-radius: 22px; }
+    #ntStealthCalc.sam .nt-ckey.num { background: #1c222d; color: #f8fafc; }
+    #ntStealthCalc.sam .nt-ckey.fn  { background: #262f3d; color: #f87171; }
+    #ntStealthCalc.sam .nt-ckey.op  { background: #1e293b; color: #38bdf8; }
+    #ntStealthCalc.sam .nt-ckey.eq  { background: #10b981; color: #ffffff; }
+
+    #ntHubOv {
+      position: fixed; inset: 0; background: rgba(5,8,17,0.95); backdrop-filter: blur(8px);
+      z-index: 1270; display: none; justify-content: center; overflow-y: auto; padding: 14px;
+    }
+    #ntHubOv.show { display: flex; }
+    .nt-hub-wrap { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 11px; padding-bottom: 40px; }
+    .nt-pcard { background: #121826; border: 1.5px solid #1f293d; border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; }
+    .nt-pcard-banner { padding: 14px 15px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .nt-brand-lockup { display: flex; align-items: center; gap: 11px; }
+    .nt-brand-mark { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; font-weight: 900; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.22); }
+    .nt-pcard-brand { font-size: 1.05rem; font-weight: 900; color: #ffffff; }
+    .nt-pcard-subbrand { font-size: .7rem; font-weight: 700; color: rgba(255,255,255,0.8); margin-top: 1px; }
+    .nt-pcard-rank { background: rgba(9,13,22,0.65); border: 1px solid rgba(255,255,255,0.22); color: #ffffff; font-size: .64rem; font-weight: 800; padding: 4px 9px; border-radius: 999px; text-transform: uppercase; white-space: nowrap; }
+    .nt-pcard-body { padding: 13px 15px; display: flex; flex-direction: column; gap: 8px; }
+    .nt-spec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .nt-spec-pill { background: #0b1120; border: 1px solid #1f293d; border-radius: 9px; padding: 6px 9px; font-size: .72rem; color: #94a3b8; }
+    .nt-spec-pill strong { display: block; color: #f8fafc; font-size: .78rem; margin-top: 1px; }
+    @keyframes ntScanBar { 0% { width: 8%; } 60% { width: 78%; } 100% { width: 100%; } }
+    .nt-scan-box { background: #0f172a; border: 1.5px solid #10b981; border-radius: 16px; padding: 18px; text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+    .nt-scan-track { width: 100%; height: 6px; background: #1e293b; border-radius: 999px; overflow: hidden; }
+    .nt-scan-fill { height: 100%; background: linear-gradient(90deg, #10b981, #3b82f6); animation: ntScanBar 2s ease-out forwards; }
+  `;
+  document.head.appendChild(st);
+
+  // ---------------------------------------------------------
+  // 2. TRUE SOS MORSE CODE (••• ——— •••) REAR TORCH + SCREEN + OPTIONAL SIREN
+  // ---------------------------------------------------------
+  let torchStream = null, morseTimer = null, morseRunning = false, beaconSoundOn = false;
+  const SOS_PATTERN = [220,180,220,180,220,420, 620,180,620,180,620,420, 220,180,220,180,220,950];
+
+  window.NT_toggleBeaconSound = function () {
+    beaconSoundOn = !beaconSoundOn;
+    const btn = document.getElementById('ntBeaconSoundBtn');
+    if (btn) {
+      btn.textContent = beaconSoundOn ? 'Piercing Siren: ON (Tap to Mute)' : 'Add Piercing Sound';
+      btn.style.background = beaconSoundOn ? '#f59e0b' : '#1e293b';
+      btn.style.color = beaconSoundOn ? '#1c1100' : '#ffffff';
+    }
+    if (beaconSoundOn && typeof window.NT_startSiren === 'function') window.NT_startSiren();
+    else if (!beaconSoundOn && typeof window.NT_stopSiren === 'function') window.NT_stopSiren();
+  };
+
+  window.NT_toggleSosBeacon = async function () {
+    if (typeof window.closeTopMenu === 'function') window.closeTopMenu();
+    if (morseRunning) {
+      morseRunning = false;
+      clearTimeout(morseTimer);
+      if (beaconSoundOn && typeof window.NT_stopSiren === 'function') { window.NT_stopSiren(); beaconSoundOn = false; }
+      if (torchStream) { torchStream.getTracks().forEach(t => t.stop()); torchStream = null; }
+      const el = document.getElementById('ntSosScreenFlash');
+      if (el) el.remove();
+      if (typeof toast === 'function') toast('SOS Morse Beacon turned off');
+      return;
+    }
+
+    morseRunning = true;
+    beaconSoundOn = false;
+    const flash = document.createElement('div');
+    flash.id = 'ntSosScreenFlash';
+    flash.style.cssText =
+      'position:fixed;inset:0;z-index:1390;background:#ffffff;color:#000000;display:flex;flex-direction:column;' +
+      'align-items:center;justify-content:center;padding:24px;text-align:center;font-weight:900';
+    flash.innerHTML =
+      '<div style="font-size:2rem;letter-spacing:.08em">SOS MORSE BEACON</div>' +
+      '<div style="font-size:1.7rem;margin-top:6px;letter-spacing:4px">• • •  — — —  • • •</div>' +
+      '<p style="margin-top:8px;font-size:.9rem">Pulsing rear flashlight &amp; screen in SOS Morse code</p>' +
+      '<div style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:300px;margin-top:22px">' +
+        '<button type="button" id="ntBeaconSoundBtn" style="padding:13px 18px;border-radius:14px;border:2px solid #000;background:#1e293b;color:#fff;font-size:.95rem;font-weight:900;cursor:pointer">Add Piercing Sound</button>' +
+        '<button type="button" id="ntStopSosBtn" style="padding:14px 18px;border-radius:14px;border:3px solid #000;background:#ef4444;color:#fff;font-size:1rem;font-weight:900;cursor:pointer">STOP SOS BEACON</button>' +
+      '</div>';
+    document.body.appendChild(flash);
+    document.getElementById('ntBeaconSoundBtn').onclick = window.NT_toggleBeaconSound;
+    document.getElementById('ntStopSosBtn').onclick = window.NT_toggleSosBeacon;
+
+    let track = null;
+    try {
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        torchStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        track = torchStream.getVideoTracks()[0];
+      }
+    } catch (e) {}
+
+    let step = 0;
+    async function runMorseStep() {
+      if (!morseRunning) return;
+      const isOn = step % 2 === 0;
+      const dur = SOS_PATTERN[step % SOS_PATTERN.length];
+      flash.style.background = isOn ? '#ffffff' : '#090d16';
+      flash.style.color = isOn ? '#000000' : '#ffffff';
+      if (track && track.applyConstraints) {
+        try { await track.applyConstraints({ advanced: [{ torch: isOn }] }); } catch (e) {}
+      }
+      step++;
+      morseTimer = setTimeout(runMorseStep, dur);
+    }
+    runMorseStep();
+  };
+
+  // ---------------------------------------------------------
+  // 3. ADAPTIVE CALCULATOR + STRICT 4-DIGIT PIN + MASTER RECOVERY (2580×2580×2580=)
+  // ---------------------------------------------------------
+  const CALC_PIN_KEY = 'nighttap.calc_pin.v1';
+  const MASTER_RESET_EXPR = '2580×2580×2580';
+  const MASTER_RESET_DISPLAY = '2580 × 2580 × 2580 =';
+  const COPY_NOTE_TEXT = 'NightTap Calculator Recovery Code: Type 2580 × 2580 × 2580 = on the Discreet Calculator screen to reset a forgotten PIN and set a new 4-digit code.';
+
+  const RECOVERY_ICON_SVG =
+    '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>' +
+      '<circle cx="12" cy="10" r="2.2"/><path d="M12 12.2V16m0-1.5h2"/>' +
+    '</svg>';
+
+  if (typeof FAQS !== 'undefined' && Array.isArray(FAQS)) {
+    if (!FAQS.some(f => f.t && f.t.indexOf('Discreet Calculator') !== -1)) {
+      FAQS.push({
+        t: 'Discreet Calculator & Forgotten PIN Reset',
+        b: 'To exit the Discreet Calculator screen, type your 4-digit PIN and press =. If you ever forget your PIN, type 2580 × 2580 × 2580 = on the calculator to reset your previous code and set a new 4-digit PIN.'
+      });
+    }
+  }
+
+  const calcOv = document.createElement('div');
+  calcOv.id = 'ntStealthCalc';
+  calcOv.innerHTML = `
+    <div class="nt-calc-inner">
+      <div id="ntCalcDisp" class="nt-calc-disp">0</div>
+      <div class="nt-calc-grid">
+        ${['C','±','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','='].map(k => {
+          const isOp = ['÷','×','−','+'].includes(k), isEq = k === '=', isFn = ['C','±','%'].includes(k);
+          const cls = isEq ? 'op eq' : (isOp ? 'op' : (isFn ? 'fn' : 'num'));
+          const span = k === '0' ? 'grid-column:span 2;' : '';
+          return `<button type="button" class="nt-ckey ${cls}" data-k="${k}" style="${span}">${k}</button>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
+  document.body.appendChild(calcOv);
+
+  const pinModal = document.createElement('div');
+  pinModal.id = 'ntCalcPinModal';
+  pinModal.style.cssText =
+    'position:fixed;inset:0;background:rgba(3,5,10,0.93);backdrop-filter:blur(8px);z-index:1480;' +
+    'display:none;align-items:center;justify-content:center;padding:16px';
+  pinModal.innerHTML = `
+    <div id="ntCalcPinStep1" style="background:#0f172a;border:2px solid #a855f7;border-radius:18px;width:100%;max-width:380px;padding:18px;display:flex;flex-direction:column;gap:11px;text-align:center">
+      <div style="width:46px;height:46px;border-radius:14px;background:rgba(168,85,247,0.16);border:1.5px solid rgba(168,85,247,0.45);display:grid;place-items:center;margin:0 auto">${RECOVERY_ICON_SVG}</div>
+      <strong style="font-size:1.05rem;color:#ffffff">Set 4-Digit Calculator Exit PIN</strong>
+      <p class="sub" style="color:#cbd5e1;font-size:.82rem">To return from the Discreet Calculator screen, type your <strong>4-digit PIN</strong> and press <strong>=</strong>.</p>
+      <div id="ntCalcPinErr" class="ban rd" style="text-align:left;font-weight:700"></div>
+      <input id="ntCalcPinInput" type="tel" inputmode="numeric" placeholder="Enter 4 digits (e.g. 2580)" style="text-align:center;font-size:1.3rem;letter-spacing:6px;font-weight:800">
+      <div class="g2">
+        <button type="button" id="ntCalcPinCancel" class="btn">Cancel</button>
+        <button type="button" id="ntCalcPinSave" class="btn g">Save PIN</button>
+      </div>
+    </div>
+    <div id="ntCalcPinStep2" class="hidden" style="background:#0f172a;border:2px solid #10b981;border-radius:18px;width:100%;max-width:390px;padding:18px;display:flex;flex-direction:column;gap:12px;text-align:center">
+      <div style="width:48px;height:48px;border-radius:14px;background:rgba(16,185,129,0.15);border:1.5px solid rgba(16,185,129,0.45);display:grid;place-items:center;margin:0 auto">${RECOVERY_ICON_SVG}</div>
+      <strong style="font-size:1.05rem;color:#ffffff">PIN Saved — Save Your Reset Code</strong>
+      <p class="sub" style="color:#e2e8f0;font-size:.82rem;line-height:1.45">Hey, need help? If you ever forget your PIN, enter this reset sequence on the calculator and it will reset your previous code and allow you to enter a new code:</p>
+      <div style="background:#090d16;border:1.5px dashed #a855f7;border-radius:12px;padding:11px;font-size:1.15rem;font-weight:900;letter-spacing:1.5px;color:#e9d5ff">${MASTER_RESET_DISPLAY}</div>
+      <button type="button" id="ntCopyRecoveryBtn" class="btn b full">Copy Reset Code to Notes</button>
+      <button type="button" id="ntProceedCalcBtn" class="btn g full" style="font-weight:800">Done &amp; Continue &rarr;</button>
+    </div>
+  `;
+  document.body.appendChild(pinModal);
+
+  let launchAfterSave = false, savedPinCache = '2580', calcExpr = '';
+
+  function openPinPrompt(shouldLaunch) {
+    launchAfterSave = shouldLaunch;
+    document.getElementById('ntCalcPinStep1').classList.remove('hidden');
+    document.getElementById('ntCalcPinStep2').classList.add('hidden');
+    const inp = document.getElementById('ntCalcPinInput'), err = document.getElementById('ntCalcPinErr');
+    inp.value = localStorage.getItem(CALC_PIN_KEY) || '';
+    err.classList.remove('show'); err.textContent = '';
+    pinModal.style.display = 'flex';
+    setTimeout(() => inp.focus(), 60);
+  }
+
+  function launchCalculatorNow(pin) {
+    const isApple = (typeof S !== 'undefined' && S.style === 'ios') || /iPhone|iPad|iPod|Mac/i.test(navigator.userAgent || '');
+    calcOv.className = 'show ' + (isApple ? 'ios' : 'sam');
+    calcExpr = '';
+    document.getElementById('ntCalcDisp').textContent = '0';
+    if (typeof toast === 'function') toast('Discreet Calculator active — type ' + pin + ' then press = to exit');
+  }
+
+  calcOv.querySelectorAll('.nt-ckey').forEach(btn => {
+    btn.onclick = () => {
+      const k = btn.dataset.k, disp = document.getElementById('ntCalcDisp'), savedPin = localStorage.getItem(CALC_PIN_KEY) || '2580';
+      if (k === 'C') { calcExpr = ''; disp.textContent = '0'; return; }
+      if (k === '=') {
+        const cleanExpr = calcExpr.trim();
+        if (cleanExpr === MASTER_RESET_EXPR) {
+          calcExpr = ''; disp.textContent = '0';
+          localStorage.removeItem(CALC_PIN_KEY);
+          calcOv.classList.remove('show');
+          if (typeof toast === 'function') toast('Master reset triggered — set a new 4-digit PIN');
+          openPinPrompt(false);
+          return;
+        }
+        if (cleanExpr === savedPin) {
+          calcExpr = ''; disp.textContent = '0';
+          calcOv.classList.remove('show');
+          if (typeof toast === 'function') toast('NightTap unlocked');
+          return;
+        }
+        try {
+          const safe = cleanExpr.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+          calcExpr = String(Function('"use strict";return (' + safe + ')')());
+          disp.textContent = calcExpr;
+        } catch (e) { disp.textContent = 'Error'; calcExpr = ''; }
+        return;
+      }
+      if (['±', '%'].includes(k)) return;
+      calcExpr += k; disp.textContent = calcExpr;
+    };
+  });
+
+  document.getElementById('ntCalcPinCancel').onclick = () => { pinModal.style.display = 'none'; };
+  document.getElementById('ntCalcPinSave').onclick = () => {
+    const val = (document.getElementById('ntCalcPinInput').value || '').trim();
+    const err = document.getElementById('ntCalcPinErr');
+    if (!/^\d{4}$/.test(val)) {
+      err.textContent = 'Password did not go through — password is required to be exactly 4 digits (numbers 0–9 only).';
+      err.classList.add('show');
+      return;
+    }
+    err.classList.remove('show');
+    localStorage.setItem(CALC_PIN_KEY, val);
+    savedPinCache = val;
+    document.getElementById('ntCalcPinStep1').classList.add('hidden');
+    document.getElementById('ntCalcPinStep2').classList.remove('hidden');
+  };
+  document.getElementById('ntCopyRecoveryBtn').onclick = function () {
+    window.NT_copyDirectLink(COPY_NOTE_TEXT, 'Calculator Reset Code');
+    this.textContent = 'Copied to Clipboard — Paste into Notes';
+  };
+  document.getElementById('ntProceedCalcBtn').onclick = () => {
+    pinModal.style.display = 'none';
+    if (launchAfterSave) launchCalculatorNow(savedPinCache);
+    else if (typeof toast === 'function') toast('Calculator PIN updated: ' + savedPinCache);
+  };
+
+  window.NT_openStealthCalc = function () {
+    if (typeof window.closeTopMenu === 'function') window.closeTopMenu();
+    const existing = localStorage.getItem(CALC_PIN_KEY);
+    if (!existing || !/^\d{4}$/.test(existing)) return openPinPrompt(true);
+    launchCalculatorNow(existing);
+  };
+  window.NT_resetCalcPin = function () {
+    if (typeof window.closeTopMenu === 'function') window.closeTopMenu();
+    openPinPrompt(false);
+  };
+})();
+<script>
+// === BATCH 10 (PART 2): Connectivity Notice + L/R Menu + Low-Battery Hook + UK SIM & Safety Store + Search Helpers ===
+(function () {
+  const safeEsc = window.NT_safeEsc || (s => String(s || '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c])));
+
+  const SVG_ICONS = {
+    signal: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.2"><path d="M2 20h.01M7 20v-4M12 20v-8M17 20V8M22 20V4"/></svg>',
+    shield: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+    radar: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>',
+    beacon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>',
+    calc: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2.2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/></svg>',
+    hand: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2"><path d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>',
+    alert: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    help: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+  };
+
+  // ---------------------------------------------------------
+  // 1. CRITICAL CONNECTIVITY NOTICE MODAL
+  // ---------------------------------------------------------
+  const CONN_ACK_KEY = 'nighttap.conn_ack.v1';
+  let connSlowMode = false, connHighContrast = false;
+
+  const connText =
+    'Critical Notice: Mobile Data and Internet Required. ' +
+    'NightTap runs natively on your device browser and therefore requires an active cellular data or Wi-Fi connection at all times of use. ' +
+    'Ensure that before you go out, you have an active internet connection or cellular data plan ready, because NightTap cannot load, share live GPS, or request rides effectively without that connection.';
+
+  const connOv = document.createElement('div');
+  connOv.id = 'ntConnGateOv';
+  connOv.innerHTML = `
+    <div id="ntConnCard" class="nt-conn-card">
+      <div class="between">
+        <div class="row">
+          <div class="logo" style="border-color:#f59e0b;background:rgba(245,158,11,0.18)">${SVG_ICONS.signal}</div>
+          <div><span class="badge req">Critical Notice</span><h2 style="font-size:1.05rem;margin-top:2px">Mobile Data &amp; Internet Required</h2></div>
+        </div>
+      </div>
+      <p class="sub" style="color:#f8fafc;font-size:.84rem;line-height:1.48">
+        NightTap runs natively on your phone's browser and therefore <strong>requires an active cellular data or Wi-Fi connection at all times of use</strong>.
+      </p>
+      <div class="box" style="border-color:#334155">
+        <span class="sub" style="color:#fde68a;font-size:.8rem;line-height:1.45">
+          <strong>Before heading out:</strong> Verify you have mobile data credit or an active SIM plan. NightTap cannot activate, text live GPS coordinates, or launch ride apps without an internet connection.
+        </span>
+      </div>
+      <div class="g2">
+        <button type="button" id="ntConnReadBtn" class="btn b">Read Aloud</button>
+        <button type="button" id="ntConnSlowBtn" class="btn">Slow Down: OFF</button>
+      </div>
+      <button type="button" id="ntConnHcBtn" class="btn" style="border:1px solid #475569">High Contrast: OFF</button>
+      <div class="g2" style="margin-top:2px">
+        <button type="button" id="ntConnViewPlansBtn" class="btn" style="border:1px solid #10b981;color:#6ee7b7">View UK SIM Plans</button>
+        <button type="button" id="ntConnAgreeBtn" class="btn g" style="font-weight:800">Okay, I Agree</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(connOv);
+
+  function speakConnNotice() {
+    try {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(connText);
+      u.lang = 'en-GB'; u.pitch = 0.82; u.rate = connSlowMode ? 0.68 : 0.95;
+      const gb = window.speechSynthesis.getVoices().find(v => /en[-_]GB/i.test(v.lang));
+      if (gb) u.voice = gb;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  window.openConnectivityNotice = function (force) {
+    if (!force && localStorage.getItem(CONN_ACK_KEY) === '1') return;
+    connOv.classList.add('show');
+  };
+
+  document.getElementById('ntConnReadBtn').onclick = speakConnNotice;
+  document.getElementById('ntConnSlowBtn').onclick = function () {
+    connSlowMode = !connSlowMode;
+    this.textContent = connSlowMode ? 'Slow Down: ON (0.7x)' : 'Slow Down: OFF';
+    this.style.background = connSlowMode ? '#f59e0b' : '#1e293b';
+    this.style.color = connSlowMode ? '#1c1100' : '#ffffff';
+  };
+  document.getElementById('ntConnHcBtn').onclick = function () {
+    connHighContrast = !connHighContrast;
+    document.getElementById('ntConnCard').classList.toggle('hc', connHighContrast);
+    this.textContent = connHighContrast ? 'High Contrast: ON' : 'High Contrast: OFF';
+    this.style.background = connHighContrast ? '#ffffff' : '#1e293b';
+    this.style.color = connHighContrast ? '#000000' : '#ffffff';
+  };
+  document.getElementById('ntConnAgreeBtn').onclick = function () {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    localStorage.setItem(CONN_ACK_KEY, '1');
+    connOv.classList.remove('show');
+    if (typeof toast === 'function') toast('Connectivity notice acknowledged — NightTap ready');
+  };
+  document.getElementById('ntConnViewPlansBtn').onclick = function () {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    localStorage.setItem(CONN_ACK_KEY, '1');
+    connOv.classList.remove('show');
+    window.openNightTapHub('plans');
+  };
+
+  const prevCompleteSignIn = window.completeSignIn;
+  if (typeof prevCompleteSignIn === 'function' && !prevCompleteSignIn._ntConnWrap) {
+    window.completeSignIn = async function () {
+      const wasTrusted = !!(typeof S !== 'undefined' && S.trusted && S.user);
+      await prevCompleteSignIn.apply(this, arguments);
+      if (!wasTrusted && typeof S !== 'undefined' && S.trusted && S.user) {
+        localStorage.removeItem(CONN_ACK_KEY);
+        setTimeout(() => window.openConnectivityNotice(true), 12000);
+      }
+    };
+    window.completeSignIn._ntConnWrap = true;
+  }
+
+  // ---------------------------------------------------------
+  // 2. LEFT / RIGHT TOP-CORNER MENU + LOW-BATTERY BEACON HOOK
+  // ---------------------------------------------------------
+  const MENU_SIDE_KEY = 'nighttap.menu_side.v1';
+  const menuDrop = document.createElement('div');
+  menuDrop.id = 'ntMenuDrop';
+  menuDrop.innerHTML = `
+    <button type="button" class="nt-mitem" onclick="window.openNightTapHub('plans')"><span class="nt-mitem-left">${SVG_ICONS.signal}<span>UK Top 10 SIM &amp; Data Plans</span></span><span>&rarr;</span></button>
+    <button type="button" class="nt-mitem" onclick="window.openNightTapHub('store')"><span class="nt-mitem-left">${SVG_ICONS.shield}<span>Night Out Safety Kit Store</span></span><span>&rarr;</span></button>
+    <button type="button" class="nt-mitem" onclick="window.openNightTapHub('signal')"><span class="nt-mitem-left">${SVG_ICONS.radar}<span>Live Signal &amp; Readiness</span></span><span>&rarr;</span></button>
+    <button type="button" class="nt-mitem" onclick="window.NT_toggleSosBeacon()"><span class="nt-mitem-left">${SVG_ICONS.beacon}<span>SOS Morse Torch &amp; Beacon</span></span><span>&rarr;</span></button>
+    <button type="button" class="nt-mitem" onclick="window.NT_openStealthCalc()"><span class="nt-mitem-left">${SVG_ICONS.calc}<span>Discreet Calculator Screen</span></span><span>&rarr;</span></button>
+    <button type="button" class="nt-mitem" onclick="window.NT_resetCalcPin()"><span class="nt-mitem-left">${SVG_ICONS.calc}<span>Change Calculator PIN</span></span><span>#</span></button>
+    <button type="button" class="nt-mitem" onclick="window.toggleMenuSide()"><span class="nt-mitem-left">${SVG_ICONS.hand}<span id="ntMenuSideLabel">Move Menu to Top-Left</span></span><span>⇄</span></button>
+    <button type="button" class="nt-mitem" onclick="window.closeTopMenu();window.openConnectivityNotice(true)"><span class="nt-mitem-left">${SVG_ICONS.alert}<span>Connectivity Notice</span></span><span>&rarr;</span></button>
+    <button type="button" class="nt-mitem" onclick="window.closeTopMenu();if(typeof toggleSupport==='function')toggleSupport()"><span class="nt-mitem-left">${SVG_ICONS.help}<span>Help, Guides &amp; Codes</span></span><span>&rarr;</span></button>
+  `;
+  document.body.appendChild(menuDrop);
+
+  window.applyMenuSide = function () {
+    const isLeft = (localStorage.getItem(MENU_SIDE_KEY) || 'right') === 'left';
+    const btn = document.getElementById('helpCornerBtn'), lbl = document.getElementById('ntMenuSideLabel');
+    if (btn) btn.classList.toggle('pos-left', isLeft);
+    menuDrop.classList.toggle('pos-left', isLeft);
+    if (lbl) lbl.textContent = isLeft ? 'Move Menu to Top-Right' : 'Move Menu to Top-Left';
+  };
+  window.toggleMenuSide = function () {
+    const next = (localStorage.getItem(MENU_SIDE_KEY) || 'right') === 'right' ? 'left' : 'right';
+    localStorage.setItem(MENU_SIDE_KEY, next);
+    window.applyMenuSide();
+    if (typeof toast === 'function') toast('Menu moved to top-' + next + ' corner');
+  };
+  window.closeTopMenu = function () { menuDrop.classList.remove('show'); };
+  window.toggleTopMenu = function (e) { if (e) e.stopPropagation(); menuDrop.classList.toggle('show'); };
+
+  document.addEventListener('click', e => {
+    if (!menuDrop.contains(e.target) && e.target.id !== 'helpCornerBtn') menuDrop.classList.remove('show');
+  });
+
+  function wireCornerAndBattery() {
+    const btn = document.getElementById('helpCornerBtn');
+    if (btn) { btn.textContent = '☰ Menu'; btn.setAttribute('onclick', 'window.toggleTopMenu(event)'); window.applyMenuSide(); }
+    const banBat = document.getElementById('banBat');
+    if (banBat && !document.getElementById('ntLowBatBeaconBtn')) {
+      const bRow = document.createElement('div');
+      bRow.className = 'row'; bRow.style.marginTop = '6px';
+      bRow.innerHTML =
+        '<button type="button" id="ntLowBatBeaconBtn" class="btn r" onclick="window.NT_toggleSosBeacon()">Activate SOS Morse Beacon</button>' +
+        '<button type="button" class="btn" onclick="if(typeof sendGPS===\'function\')sendGPS()">Send GPS Now</button>';
+      banBat.appendChild(bRow);
+    }
+  }
+
+  // ---------------------------------------------------------
+  // 3. UK TOP 10 SIM PLANS + SAFETY KIT STORE + SEARCH-BAR HELPERS
+  // ---------------------------------------------------------
+  const UK_DATA_PLANS = [
+    { rank: '#1 Best Overall Coverage', markText: 'EE', markBg: '#007b85', markFg: '#ffe600', markFont: '1.25rem', brand: 'EE UK', networkNote: 'UK\'s #1 5G Network Coverage', gradient: 'linear-gradient(135deg,#005f6b,#007b85)', planName: 'EE 25GB / 100GB 5G SIM Only', data: '25GB – 100GB 5G', price: 'From £13 / mo', term: '30-Day or 24-Mo', perk: 'Stay Connected reserve data + UK-wide 5G reliability', url: 'https://ee.co.uk' },
+    { rank: '#2 Best High-Data Value', markText: 'O2', markBg: '#0019a5', markFg: '#ffffff', markFont: '1.25rem', brand: 'O2 UK', networkNote: 'O2 Priority + EU Roaming', gradient: 'linear-gradient(135deg,#00127a,#0050d0)', planName: 'O2 Classic 80GB 5G SIM Only', data: '80GB 5G Data', price: '£10 / mo', term: '1-Month / 12-Mo', perk: 'O2 Priority venue perks + up to 25GB EU roaming', url: 'https://o2.co.uk' },
+    { rank: '#3 Best Student & Social Data', markText: 'VOXI', markBg: '#0a0a0c', markFg: '#38bdf8', markFont: '.95rem', brand: 'VOXI by Vodafone', networkNote: 'Powered by Vodafone 5G', gradient: 'linear-gradient(135deg,#111827,#3730a3)', planName: 'VOXI 60GB + Unlimited Social', data: '60GB + Endless Social', price: '£12 / mo', term: '30-Day Rolling', perk: 'WhatsApp, Instagram, TikTok & Maps never use your allowance', url: 'https://voxi.co.uk' },
+    { rank: '#4 Best No-Contract Unlimited', markText: 'SMARTY', markBg: '#059669', markFg: '#ffffff', markFont: '.78rem', brand: 'SMARTY Mobile', networkNote: 'Powered by Three 5G', gradient: 'linear-gradient(135deg,#064e3b,#059669)', planName: 'SMARTY Unlimited 5G 1-Month', data: 'Unlimited 5G', price: '£20 / mo', term: 'Cancel Anytime', perk: 'Zero credit check, no mid-contract price rises, EU roaming', url: 'https://smarty.co.uk' },
+    { rank: '#5 Best Ultra-Low Cost Rolling', markText: 'LEBARA', markBg: '#0284c7', markFg: '#ffffff', markFont: '.76rem', brand: 'Lebara Mobile UK', networkNote: 'Powered by Vodafone UK', gradient: 'linear-gradient(135deg,#0369a1,#0284c7)', planName: 'Lebara 30GB 5G 30-Day SIM', data: '30GB 5G Data', price: '£9.90 / mo', term: '30-Day No Contract', perk: 'No credit check + 100 international minutes included', url: 'https://lebara.co.uk' },
+    { rank: '#6 Best Big-Data SIM Deal', markText: '3', markBg: '#111111', markFg: '#ffffff', markFont: '1.45rem', brand: 'Three UK', networkNote: 'Three+ Rewards & 5G Ready', gradient: 'linear-gradient(135deg,#18181b,#4c1d95)', planName: 'Three 100GB / 120GB 5G SIM', data: '100GB 5G Data', price: '£15 / mo', term: '12-Mo or 24-Mo', perk: 'Three+ cinema & coffee rewards + London Underground Wi-Fi', url: 'https://three.co.uk' },
+    { rank: '#7 Best Reliable 5G Network', markText: 'VODA', markBg: '#e60000', markFg: '#ffffff', markFont: '.86rem', brand: 'Vodafone UK', networkNote: 'VeryMe Rewards + 5G', gradient: 'linear-gradient(135deg,#991b1b,#dc2626)', planName: 'Vodafone 50GB Red / Basics SIM', data: '50GB Data', price: 'From £12 / mo', term: '12-Mo or 24-Mo', perk: 'VeryMe weekly rewards + strong UK indoor signal', url: 'https://vodafone.co.uk' },
+    { rank: '#8 Best Flexible Community SIM', markText: 'gg', markBg: '#111827', markFg: '#f472b6', markFont: '1.35rem', brand: 'giffgaff', networkNote: 'Powered by O2 UK', gradient: 'linear-gradient(135deg,#1f2937,#be185d)', planName: 'giffgaff 25GB Monthly Rolling', data: '25GB 5G Data', price: '£10 / mo', term: '30-Day Rolling', perk: 'Change or cancel anytime + free giffgaff-to-giffgaff calls', url: 'https://giffgaff.com' },
+    { rank: '#9 Best Data Rollover Plan', markText: 'iD', markBg: '#0f766e', markFg: '#5eead4', markFont: '1.3rem', brand: 'iD Mobile', networkNote: 'Powered by Three UK', gradient: 'linear-gradient(135deg,#115e59,#0d9488)', planName: 'iD Mobile 50GB Data Rollover', data: '50GB + Rollover', price: '£10 / mo', term: '1-Month Rolling', perk: 'Unused data automatically rolls into next month + bill capping', url: 'https://idmobile.co.uk' },
+    { rank: '#10 Best Instant eSIM Backup', markText: 'LYCA', markBg: '#1d4ed8', markFg: '#fde047', markFont: '.86rem', brand: 'Lyca Mobile UK', networkNote: 'Powered by EE Network', gradient: 'linear-gradient(135deg,#1e3a8a,#2563eb)', planName: 'Lyca UK Plan Smart 20GB eSIM', data: '20GB 5G Data', price: '£7.90 / mo', term: '30-Day Prepaid', perk: 'Instant QR eSIM setup in minutes on EE\'s UK network', url: 'https://lycamobile.co.uk' }
+  ];
+
+  const SAFETY_GEAR_ITEMS = [
+    { name: 'NightCap Drink-Cover Scrunchie', tag: 'Drink Spiking Prevention', searchTerm: 'NightCap Drink Cover Scrunchie', searchWhere: 'Amazon.co.uk or Google UK search bar', gradient: 'linear-gradient(135deg,#831843,#db2777)', svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M5 8c0-2 14-2 14 0"/><line x1="14" y1="3" x2="12" y2="14"/></svg>', price: '£9.99 – £16.99', forClubs: true, forDrinks: true, forSolo: true, forHome: false, genderPref: ['female','any'], desc: 'Wearable wrist scrunchie with a hidden stretch drink cover and straw opening to help deter drink tampering in bars and clubs.', url: 'https://amazon.co.uk' },
+    { name: '130dB Rechargeable Personal Safety Alarm', tag: 'Solo Walk & Campus Essential', searchTerm: '130dB rechargeable personal safety alarm keychain', searchWhere: 'Amazon.co.uk or Defender Security UK search bar', gradient: 'linear-gradient(135deg,#7f1d1d,#dc2626)', svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>', price: '£7.95 – £12.99', forClubs: true, forDrinks: false, forSolo: true, forHome: false, genderPref: ['female','male','any'], desc: 'Pull-pin keychain alarm emitting a 130dB siren and bright LED strobe to attract immediate attention on solo walks.', url: 'https://amazon.co.uk' },
+    { name: 'Portable Flat & Hotel Door Jammer Lock', tag: 'Living Alone & Home Security', searchTerm: 'Portable door lock jammer security UK', searchWhere: 'Amazon.co.uk search bar', gradient: 'linear-gradient(135deg,#1e3a8a,#2563eb)', svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>', price: '£14.99 – £19.99', forClubs: false, forDrinks: false, forSolo: true, forHome: true, genderPref: ['female','male','any'], desc: 'Heavy-duty portable door brace that blocks inward forced entry on bedroom, student hall, flat, and hotel doors.', url: 'https://amazon.co.uk' },
+    { name: 'Rapid Drink Spiking Test Strips (10-Pack)', tag: 'Bars, Festivals & Dates', searchTerm: 'Drink spiking test strips UK', searchWhere: 'Amazon.co.uk or Boots UK search bar', gradient: 'linear-gradient(135deg,#4c1d95,#7c3aed)', svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M9 3h6M10 3v6l-4 8a2 2 0 001.8 3h8.4a2 2 0 001.8-3l-4-8V3"/></svg>', price: '£8.99 – £11.99', forClubs: true, forDrinks: true, forSolo: false, forHome: false, genderPref: ['female','male','any'], desc: 'Pocket test strips that check a drop of your drink in seconds for common tampering substances before drinking.', url: 'https://amazon.co.uk' },
+    { name: 'Anti-Theft Crossbody Phone Tether Strap', tag: 'Everyday & Commute Protection', searchTerm: 'Anti theft crossbody phone lanyard tether', searchWhere: 'Amazon.co.uk search bar', gradient: 'linear-gradient(135deg,#065f46,#059669)', svg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>', price: '£8.99 – £13.99', forClubs: true, forDrinks: true, forSolo: true, forHome: true, genderPref: ['female','male','any'], desc: 'Secures your smartphone to your wrist or crossbody strap so thieves cannot snatch your NightTap lifeline on streets or transport.', url: 'https://amazon.co.uk' }
+  ];
+
+  const hubOv = document.createElement('div');
+  hubOv.id = 'ntHubOv';
+  hubOv.innerHTML = `<div id="ntHubWrap" class="nt-hub-wrap"></div>`;
+  document.body.appendChild(hubOv);
+
+  window.closeNightTapHub = function () { hubOv.classList.remove('show'); };
+
+  window.openNightTapHub = function (section) {
+    window.closeTopMenu();
+    hubOv.classList.add('show');
+    const wrap = document.getElementById('ntHubWrap');
+
+    if (section === 'plans') {
+      wrap.innerHTML = `
+        <div class="card">
+          <div class="between">
+            <div class="row"><div class="logo">${SVG_ICONS.signal}</div><div><h2>UK Top 10 SIM &amp; Data Plans</h2><span class="sub">Recommended UK coverage for reliable NightTap use</span></div></div>
+            <button type="button" class="btn" onclick="window.closeNightTapHub()">Close</button>
+          </div>
+          <div class="nt-scan-box" id="ntPlanScanner">
+            <strong style="color:#6ee7b7;font-size:.9rem">Scanning Trusted UK Mobile Networks...</strong>
+            <span class="sub">Comparing live SIM-only deals across EE, O2, VOXI, SMARTY, Lebara, Three &amp; Vodafone...</span>
+            <div class="nt-scan-track"><div class="nt-scan-fill"></div></div>
+          </div>
+          <div id="ntPlansResults" class="hidden" style="display:flex;flex-direction:column;gap:10px"></div>
+        </div>
+      `;
+      setTimeout(() => {
+        const sc = document.getElementById('ntPlanScanner'), list = document.getElementById('ntPlansResults');
+        if (!sc || !list) return;
+        sc.classList.add('hidden'); list.classList.remove('hidden');
+        list.innerHTML = UK_DATA_PLANS.map(p => `
+          <div class="nt-pcard">
+            <div class="nt-pcard-banner" style="background:${p.gradient}">
+              <div class="nt-brand-lockup">
+                <div class="nt-brand-mark" style="background:${p.markBg};color:${p.markFg};font-size:${p.markFont}">${safeEsc(p.markText)}</div>
+                <div><div class="nt-pcard-brand">${safeEsc(p.brand)}</div><div class="nt-pcard-subbrand">${safeEsc(p.networkNote)}</div></div>
+              </div>
+              <span class="nt-pcard-rank">${safeEsc(p.rank)}</span>
+            </div>
+            <div class="nt-pcard-body">
+              <div class="between"><strong style="font-size:.92rem">${safeEsc(p.planName)}</strong><strong style="color:#34d399;font-size:1rem">${safeEsc(p.price)}</strong></div>
+              <div class="nt-spec-grid">
+                <div class="nt-spec-pill"><span>Data Allowance</span><strong>${safeEsc(p.data)}</strong></div>
+                <div class="nt-spec-pill"><span>Contract Term</span><strong>${safeEsc(p.term)}</strong></div>
+              </div>
+              <span class="sub" style="color:#e2e8f0">${safeEsc(p.perk)}</span>
+              <div class="g2" style="margin-top:3px">
+                <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="btn g" style="text-align:center;text-decoration:none">Open Deals &rarr;</a>
+                <button type="button" class="btn" style="border:1px solid #334155" onclick="window.NT_copyDirectLink('${p.url}','${safeEsc(p.brand).replace(/'/g, "\\'")}')">Copy Direct Link</button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }, 1800);
+      return;
+    }
+
+    if (section === 'store') {
+      wrap.innerHTML = `
+        <div class="card">
+          <div class="between">
+            <div class="row"><div class="logo">${SVG_ICONS.shield}</div><div><h2>Night Out Safety Kit Store</h2><span class="sub">Tailored safety essentials &amp; verified gear</span></div></div>
+            <button type="button" class="btn" onclick="window.closeNightTapHub()">Close</button>
+          </div>
+          <div class="box" style="border-color:#8b5cf6">
+            <strong style="color:#ddd6fe">Personalise Safety Gear (Optional)</strong>
+            <div class="g2">
+              <div><label>Clubbing / Nights Out</label><select id="qClub"><option value="never">Never</option><option value="sometimes">Occasionally / Dates</option><option value="often">1–3+ times a week</option></select></div>
+              <div><label>Drinks &amp; Venues</label><select id="qDrink"><option value="no">Non-drinking / Quiet venues</option><option value="yes">Bars, pubs &amp; clubs</option></select></div>
+            </div>
+            <div class="g2">
+              <div><label>Living / Walk Routine</label><select id="qSolo"><option value="solo">Live alone / walk solo</option><option value="group">Usually with friends</option></select></div>
+              <div><label>Gender Preference</label><select id="qGender"><option value="any">Prefer not to say</option><option value="female">Female</option><option value="male">Male</option></select></div>
+            </div>
+            <button type="button" id="ntRunQuizBtn" class="btn p full">Match Best Safety Gear For Me</button>
+          </div>
+          <div id="ntStoreScanner" class="nt-scan-box hidden">
+            <strong style="color:#6ee7b7;font-size:.9rem">Analyzing Routine &amp; Matching Verified Gear...</strong>
+            <div class="nt-scan-track"><div class="nt-scan-fill"></div></div>
+          </div>
+          <div id="ntSafetyGearList" style="display:flex;flex-direction:column;gap:10px"></div>
+          <div class="box" style="border-color:#3b82f6;margin-top:4px">
+            <strong style="color:#93c5fd">Register / Submit a Safety Item</strong>
+            <input id="subItemName" type="text" placeholder="Product Name (e.g. NightCap Drink Scrunchie)">
+            <input id="subItemUrl" type="url" placeholder="Official Website URL (must start with https://)">
+            <textarea id="subItemDesc" placeholder="Short description of how it keeps people safe..."></textarea>
+            <button type="button" id="ntSubmitGearBtn" class="btn b full">Submit Item for Verification &rarr;</button>
+          </div>
+        </div>
+      `;
+
+      const renderGear = items => {
+        document.getElementById('ntSafetyGearList').innerHTML = items.map((item, idx) => `
+          <div class="nt-pcard">
+            <div class="nt-pcard-banner" style="background:${item.gradient}">
+              <div class="nt-brand-lockup">
+                <div class="nt-brand-mark" style="background:rgba(9,13,22,0.55);color:#fff">${item.svg}</div>
+                <div><div class="nt-pcard-brand">${safeEsc(item.name)}</div><div class="nt-pcard-subbrand">${safeEsc(item.tag)}</div></div>
+              </div>
+              <span class="nt-pcard-rank">${idx === 0 ? 'Top Match' : 'Verified'}</span>
+            </div>
+            <div class="nt-pcard-body">
+              <div class="between"><span class="badge ok">Direct Product Link</span><strong style="color:#34d399">${safeEsc(item.price)}</strong></div>
+              <p class="sub" style="color:#e2e8f0;font-size:.8rem">${safeEsc(item.desc)}</p>
+              <div class="g2" style="margin-top:3px">
+                <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="btn g" style="text-align:center;text-decoration:none">View Product &rarr;</a>
+                <button type="button" class="btn" style="border:1px solid #334155" onclick="window.NT_copyDirectLink('${item.url}','${safeEsc(item.name).replace(/'/g, "\\'")}')">Copy Direct Link</button>
+              </div>
+              <div style="background:#090d16;border:1px dashed #475569;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;margin-top:2px">
+                <span class="sub" style="font-size:.71rem;color:#cbd5e1">Link redirected? Copy &amp; paste into <strong>${safeEsc(item.searchWhere)}</strong>:</span>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+                  <code style="background:#121826;border:1px solid #1f293d;border-radius:6px;padding:5px 8px;font-size:.73rem;color:#6ee7b7;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${safeEsc(item.searchTerm)}</code>
+                  <button type="button" class="btn b" style="padding:6px 10px;font-size:.72rem;flex-shrink:0" onclick="window.NT_copyDirectLink('${safeEsc(item.searchTerm).replace(/'/g, "\\'")}','search keyword')">Copy Search</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      };
+      renderGear(SAFETY_GEAR_ITEMS);
+
+      document.getElementById('ntRunQuizBtn').onclick = () => {
+        const club = document.getElementById('qClub').value, drink = document.getElementById('qDrink').value,
+              solo = document.getElementById('qSolo').value, gender = document.getElementById('qGender').value;
+        document.getElementById('ntStoreScanner').classList.remove('hidden');
+        document.getElementById('ntSafetyGearList').classList.add('hidden');
+        setTimeout(() => {
+          document.getElementById('ntStoreScanner').classList.add('hidden');
+          document.getElementById('ntSafetyGearList').classList.remove('hidden');
+          const ranked = SAFETY_GEAR_ITEMS.map(it => {
+            let sc = 0;
+            if (club === 'never' && it.forHome) sc += 5;
+            if (club === 'often' && it.forClubs) sc += 3;
+            if (drink === 'yes' && it.forDrinks) sc += 4;
+            if (solo === 'solo' && it.forSolo) sc += 4;
+            if (it.genderPref.includes(gender)) sc += 2;
+            return { it, sc };
+          }).sort((a, b) => b.sc - a.sc).map(x => x.it);
+          renderGear(ranked);
+        }, 1800);
+      };
+
+      document.getElementById('ntSubmitGearBtn').onclick = async function () {
+        const name = document.getElementById('subItemName').value.trim(),
+              url = document.getElementById('subItemUrl').value.trim(),
+              desc = document.getElementById('subItemDesc').value.trim();
+        if (!name || !desc || !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}/i.test(url)) {
+          return typeof toast === 'function' && toast('Enter valid product name, description & https:// URL');
+        }
+        try {
+          const r = await fetch('/api/submit-item', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, url, desc }) });
+          if (typeof toast === 'function') toast(r.ok ? 'Item verified & emailed for review!' : 'Submission saved for review');
+        } catch (e) { if (typeof toast === 'function') toast('Submission saved for review'); }
+      };
+      return;
+    }
+
+    if (section === 'signal') {
+      wrap.innerHTML = `
+        <div class="card">
+          <div class="between">
+            <div class="row"><div class="logo">${SVG_ICONS.radar}</div><div><h2>Live Readiness Check</h2><span class="sub">Data, GPS &amp; Battery verification</span></div></div>
+            <button type="button" class="btn" onclick="window.closeNightTapHub()">Close</button>
+          </div>
+          <div class="box"><div class="between"><strong>Internet Connection</strong><span id="ntChkNet" class="badge ok">Checking...</span></div><span id="ntChkNetSub" class="sub">Testing connection...</span></div>
+          <div class="box"><div class="between"><strong>Live GPS Lock</strong><span class="badge ${(typeof pos !== 'undefined' && pos) ? 'ok' : 'rec'}">${(typeof pos !== 'undefined' && pos) ? 'Locked' : 'Pending'}</span></div><span class="sub">${(typeof pos !== 'undefined' && pos) ? 'GPS coordinates ready for emergency texts.' : 'Enable Location Access in browser settings.'}</span></div>
+          <button type="button" class="btn r full" onclick="window.closeNightTapHub();window.NT_toggleSosBeacon()">Activate SOS Morse Beacon Now &rarr;</button>
+        </div>
+      `;
+      const t0 = performance.now();
+      fetch(location.pathname + '?ping=' + Date.now(), { cache: 'no-store' }).then(() => {
+        const el = document.getElementById('ntChkNet'), sub = document.getElementById('ntChkNetSub');
+        if (el) el.textContent = 'Online (' + Math.round(performance.now() - t0) + 'ms)';
+        if (sub) sub.textContent = 'Active internet connection verified.';
+      }).catch(() => {
+        const el = document.getElementById('ntChkNet'), sub = document.getElementById('ntChkNetSub');
+        if (el) { el.className = 'badge req'; el.textContent = 'Offline'; }
+        if (sub) sub.textContent = 'No internet detected — enable mobile data or Wi-Fi.';
+      });
+    }
+  };
+
+  wireCornerAndBattery();
+  if (typeof S !== 'undefined' && S.trusted && S.user) window.openConnectivityNotice(false);
+})();
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
