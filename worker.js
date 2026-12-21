@@ -302,7 +302,6 @@ export default {
         return jsonResponse({ error: "Valid product name, description, and https:// URL required." }, 400);
       }
 
-      // Verify the submitted website actually responds online
       try {
         const check = await fetch(itemUrl, { method: "HEAD", redirect: "follow" });
         if (!check.ok && check.status >= 400) {
@@ -331,7 +330,8 @@ export default {
 
       return jsonResponse({ ok: true, verified: true });
     }
-    
+
+  
     // ---------------------------------------------------------
     // 4. POST /api/verify-code -> Check 6-Digit Code Against KV
     // ---------------------------------------------------------
