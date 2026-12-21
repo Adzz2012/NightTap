@@ -283,8 +283,8 @@ export default {
 
       return jsonResponse({ ok: true, sent: true });
     }
-    // ---------------------------------------------------------
-    // 3B. POST /api/submit-item — Verify HTTPS Link & Email Submission
+        // ---------------------------------------------------------
+    // 3B. POST /api/submit-item — Verify HTTPS Link & Email Admin via Resend
     // ---------------------------------------------------------
     if (path === "/api/submit-item" && request.method === "POST") {
       let body;
@@ -299,7 +299,7 @@ export default {
       const desc = String(body?.desc || "").trim().slice(0, 400);
 
       if (!name || !desc || !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}/i.test(itemUrl)) {
-        return jsonResponse({ error: "Valid name, description, and https:// URL required." }, 400);
+        return jsonResponse({ error: "Valid product name, description, and https:// URL required." }, 400);
       }
 
       // Verify the submitted website actually responds online
@@ -331,7 +331,7 @@ export default {
 
       return jsonResponse({ ok: true, verified: true });
     }
-
+    
     // ---------------------------------------------------------
     // 4. POST /api/verify-code -> Check 6-Digit Code Against KV
     // ---------------------------------------------------------
