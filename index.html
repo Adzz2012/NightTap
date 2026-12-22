@@ -4747,6 +4747,1470 @@ route();
   setInterval(syncCornerButtonState, 400);
 })();
 </script>
+<!-- === PART 1: WHOLE-APP HARRY POTTER UI THEME START === -->
+<style id="ntHpWholeUiTheme">
+  /* Applies Hogwarts Crimson & Molten Gold to the entire NightTap app immediately on open */
+  html.nt-hp-ui-active:not(.nt-bw-mode) body {
+    background: radial-gradient(circle at 50% 0%, #3b0610 0%, #140205 65%, #070102 100%) !important;
+    color: #fff8e7 !important;
+  }
+  html.nt-hp-ui-active.nt-hp-blood:not(.nt-bw-mode) body {
+    background: repeating-linear-gradient(135deg, rgba(135,10,28,0.34) 0px, rgba(135,10,28,0.34) 16px, rgba(16,1,4,0.96) 16px, rgba(16,1,4,0.96) 32px) !important;
+  }
+  html.nt-hp-ui-active:not(.nt-bw-mode) #app,
+  html.nt-hp-ui-active:not(.nt-bw-mode) .wrap,
+  html.nt-hp-ui-active:not(.nt-bw-mode) .shell,
+  html.nt-hp-ui-active:not(.nt-bw-mode) .container,
+  html.nt-hp-ui-active:not(.nt-bw-mode) main,
+  html.nt-hp-ui-active:not(.nt-bw-mode) section {
+    background: linear-gradient(180deg, rgba(58, 7, 17, 0.92) 0%, rgba(20, 2, 6, 0.96) 100%) !important;
+    border-color: #d4af37 !important;
+    color: #fff8e7 !important;
+  }
+  html.nt-hp-ui-active:not(.nt-bw-mode) div[class*="card"],
+  html.nt-hp-ui-active:not(.nt-bw-mode) div[class*="box"],
+  html.nt-hp-ui-active:not(.nt-bw-mode) div[class*="panel"],
+  html.nt-hp-ui-active:not(.nt-bw-mode) div[class*="modal"],
+  html.nt-hp-ui-active:not(.nt-bw-mode) #ntMenuDrop {
+    background: linear-gradient(160deg, rgba(72, 10, 22, 0.94) 0%, rgba(26, 3, 8, 0.97) 100%) !important;
+    border: 1.5px solid rgba(251, 191, 36, 0.6) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.78) !important;
+    color: #fff8e7 !important;
+  }
+  html.nt-hp-ui-active:not(.nt-bw-mode) h1,
+  html.nt-hp-ui-active:not(.nt-bw-mode) h2,
+  html.nt-hp-ui-active:not(.nt-bw-mode) h3,
+  html.nt-hp-ui-active:not(.nt-bw-mode) .logo,
+  html.nt-hp-ui-active:not(.nt-bw-mode) strong,
+  html.nt-hp-ui-active:not(.nt-bw-mode) b {
+    color: #fbbf24 !important;
+    text-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
+  }
+  html.nt-hp-ui-active:not(.nt-bw-mode) p,
+  html.nt-hp-ui-active:not(.nt-bw-mode) span,
+  html.nt-hp-ui-active:not(.nt-bw-mode) label,
+  html.nt-hp-ui-active:not(.nt-bw-mode) small {
+    color: #f3d5b5 !important;
+  }
+  html.nt-hp-ui-active:not(.nt-bw-mode) button:not(#ntHpFab):not(.nt-hp-btn),
+  html.nt-hp-ui-active:not(.nt-bw-mode) .btn:not(.nt-hp-btn) {
+    background: linear-gradient(145deg, #690e1f 0%, #33040d 100%) !important;
+    border: 1.5px solid #fbbf24 !important;
+    color: #fde68a !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6) !important;
+  }
+  html.nt-hp-ui-active:not(.nt-bw-mode) input,
+  html.nt-hp-ui-active:not(.nt-bw-mode) select,
+  html.nt-hp-ui-active:not(.nt-bw-mode) textarea {
+    background: #1a0207 !important;
+    border: 1.5px solid #fbbf24 !important;
+    color: #fde047 !important;
+  }
+</style>
+<script>
+  if (localStorage.getItem('nighttap.hp_ui_disabled') !== '1' && localStorage.getItem('nighttap.hp_global_killswitch.v1') !== '1') {
+    document.documentElement.classList.add('nt-hp-ui-active');
+    if (localStorage.getItem('nighttap.hp_blood_banner.v13') === '1') {
+      document.documentElement.classList.add('nt-hp-blood');
+    }
+  }
+</script>
+<!-- === PART 1: WHOLE-APP HARRY POTTER UI THEME END === -->
+<!-- === PART 2: HARRY POTTER CINEMA & HUB START === -->
+<script id="ntHpCinemaAndHub">
+(function () {
+  var GH_BASE          = 'https://' + 'cdn.jsdelivr.net/gh/Adzz2012/nighttap-sounds@main/';
+  var SOUND_FILES      = {
+    expelliarmus: ['expelliarmus.mp3.mp3', 'expelliarmus.mp3'],
+    avada:        ['avada.mp3.mp3', 'avada.mp3'],
+    themeSong:    ['hp-theme.mp3.mp3', 'hp-theme.mp3'],
+    patronus:     ['expecto-patronum.mp3.mp3', 'expecto-patronum.mp3']
+  };
+
+  var CONSENT_KEY      = 'nighttap.hp_easter_consent.v13';
+  var CUSTOM_DATE_KEY  = 'nighttap.hp_custom_premiere.v13';
+  var UNLOCKED_KEY     = 'nighttap.hp_unlocked_cards.v13';
+  var MYTHIC_THEME_KEY = 'nighttap.hp_blood_banner.v13';
+  var DISABLED_KEY     = 'nighttap.hp_ui_disabled';
+  var GLOBAL_OFF       = 'nighttap.hp_global_killswitch.v1';
+  var DEFAULT_ISO_GMT  = '2026-12-25T08:00:00Z';
+
+  var activePlayers    = {};
+  var duelTimers       = [];
+  var countdownTick    = null;
+  var duelAnimId       = null;
+  var sharedAudioCtx   = null;
+  var themeSynthTimer  = null;
+
+  var FROG_CARDS = [
+    { id: 'golden_trio', name: 'The Golden Trio',      rarity: 'MYTHIC - 1 IN 100',       tier: 'mythic',    house: 'Gryffindor Legends',   quote: 'Harry, Ron and Hermione - bound by unbreakable loyalty until the very end.' },
+    { id: 'james_lily',  name: 'James & Lily Potter',  rarity: 'ULTRA RARE - 1 IN 25',    tier: 'ultrarare', house: 'Order of the Phoenix', quote: 'Love as powerful as your mothers leaves its own mark.' },
+    { id: 'romione',     name: 'Hermione & Ron',       rarity: 'RARE - 1 IN 10',          tier: 'rare',      house: 'Gryffindor Duo',       quote: 'Brilliant minds, fierce hearts, always side by side.' },
+    { id: 'harry',       name: 'Harry Potter',         rarity: 'PATRONUS CARD - SPECIAL', tier: 'patronus',  house: 'Gryffindor Seeker',    quote: 'Expecto Patronum! The stag across the lake was Prongs.' },
+    { id: 'dumbledore',  name: 'Albus Dumbledore',     rarity: 'WIZARD CARD - COMMON',    tier: 'common',    house: 'Headmaster',           quote: 'Happiness can be found even in the darkest of times.' },
+    { id: 'mcgonagall',  name: 'Minerva McGonagall',   rarity: 'WIZARD CARD - COMMON',    tier: 'common',    house: 'Gryffindor Head',      quote: 'Have a biscuit, Potter. Piertotum Locomotor!' },
+    { id: 'voldemort',   name: 'Lord Voldemort',       rarity: 'DARK WIZARD - COMMON',    tier: 'common',    house: 'Slytherin Heir',       quote: 'There is no good and evil, there is only power.' },
+    { id: 'malfoy',      name: 'Draco Malfoy',         rarity: 'WIZARD CARD - COMMON',    tier: 'common',    house: 'Slytherin',            quote: 'My father will hear about this!' },
+    { id: 'hermione',    name: 'Hermione Granger',     rarity: 'WIZARD CARD - COMMON',    tier: 'common',    house: 'Gryffindor',           quote: 'Its LeviOsa, not LevioSA!' },
+    { id: 'ron',         name: 'Ron Weasley',          rarity: 'WIZARD CARD - COMMON',    tier: 'common',    house: 'Gryffindor',           quote: 'Bloody hell!' },
+    { id: 'snape',       name: 'Severus Snape',        rarity: 'WIZARD CARD - COMMON',    tier: 'common',    house: 'Half-Blood Prince',    quote: 'Turn to page 394... Always.' }
+  ];
+
+  function rollCard() {
+    var r = Math.random() * 100;
+    if (r < 1) return FROG_CARDS[0];
+    if (r < 5) return FROG_CARDS[1];
+    if (r < 15) return FROG_CARDS[2];
+    if (r < 32) return FROG_CARDS[3];
+    var c = FROG_CARDS.slice(4);
+    return c[Math.floor(Math.random() * c.length)];
+  }
+
+  var style = document.createElement('style');
+  style.id = 'ntHpModalCssV13';
+  style.textContent = [
+    '#ntHpFab { position:fixed !important; bottom:14px !important; left:14px !important; right:auto !important; width:auto !important; max-width:fit-content !important; z-index:9990 !important; display:inline-flex !important; align-items:center !important; gap:6px !important; background:linear-gradient(135deg,#6b0f1f,#240309) !important; border:1.5px solid #fbbf24 !important; color:#fbbf24 !important; padding:8px 14px !important; border-radius:999px !important; font-weight:900 !important; font-size:0.75rem !important; cursor:pointer !important; box-shadow:0 6px 20px rgba(0,0,0,0.8) !important; }',
+    '.nt-hp-ov { position:fixed; inset:0; background:rgba(7,1,3,0.92); backdrop-filter:blur(8px); z-index:99985; display:flex; align-items:center; justify-content:center; padding:14px; }',
+    '.nt-hp-modal { width:100%; max-width:420px; max-height:88vh; overflow-y:auto; background:radial-gradient(circle at top,#470915 0%,#140205 80%); border:1.5px solid #fbbf24; border-radius:22px; padding:18px; color:#fff8e7; box-shadow:0 20px 60px rgba(0,0,0,0.9); }',
+    '.nt-hp-modal.blood { background:repeating-linear-gradient(135deg,rgba(120,8,24,0.45) 0px,rgba(120,8,24,0.45) 14px,rgba(25,2,6,0.95) 14px,rgba(25,2,6,0.95) 28px); border:2px solid #fde047; }',
+    '.nt-hp-box { background:rgba(60,8,18,0.65); border:1px solid rgba(251,191,36,0.4); border-radius:16px; padding:12px; margin-bottom:12px; }',
+    '.nt-hp-btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:10px; border-radius:12px; border:1px solid #fbbf24; font-weight:800; font-size:0.76rem; cursor:pointer; }',
+    '.nt-hp-gold { background:linear-gradient(135deg,#fde047,#d97706); color:#1c0307; border:none; }',
+    '.nt-hp-silver { background:linear-gradient(135deg,#e0f2fe,#38bdf8); color:#041527; border:none; }',
+    '.nt-hp-crim { background:#580c19; color:#fde68a; }',
+    '.nt-hp-dang { background:rgba(153,27,27,0.35); border:1px solid #f87171; color:#fecaca; }',
+    '.nt-hp-full { width:100%; }',
+    '.nt-hp-g2 { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }',
+    '.nt-hp-g3 { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }',
+    '.nt-hp-g4 { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; text-align:center; }',
+    '.nt-hp-tbox { background:#190307; border:1px solid rgba(251,191,36,0.55); border-radius:12px; padding:8px 4px; }',
+    '.nt-hp-tnum { font-size:1.2rem; font-weight:900; color:#fbbf24; display:block; }',
+    '.nt-hp-tlbl { font-size:0.58rem; text-transform:uppercase; color:#f3d5b5; }',
+    '#ntHpStage { position:fixed; inset:0; z-index:99995; background:#040106; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; }',
+    '#ntHpCanvas { position:absolute; inset:0; width:100%; height:100%; }',
+    '.nt-hp-shake { animation: ntHpShakeAnim 0.6s cubic-bezier(.36,.07,.19,.97) both; }',
+    '@keyframes ntHpShakeAnim { 10%, 90% { transform: translate3d(-5px, 3px, 0); } 20%, 80% { transform: translate3d(7px, -4px, 0); } 30%, 50%, 70% { transform: translate3d(-9px, 5px, 0); } 40%, 60% { transform: translate3d(9px, -3px, 0); } }',
+    '.nt-hp-card { background:#2a050c; border:1.5px solid #fbbf24; border-radius:12px; padding:8px; text-align:left; }',
+    '.nt-hp-card.mythic { background:linear-gradient(145deg,#7f091b,#260308); border-color:#fde047; }',
+    '.nt-hp-card.patronus { border-color:#7dd3fc; background:linear-gradient(145deg,#0c2d48,#1c0409); }',
+    '.nt-hp-card.locked { opacity:0.4; filter:grayscale(1); }'
+  ].join('\n');
+  document.head.appendChild(style);
+
+  var root = document.createElement('div');
+  root.id = 'ntHpRoot';
+  document.body.appendChild(root);
+
+  function setHpTheme(on) {
+    if (localStorage.getItem(GLOBAL_OFF) === '1') return;
+    var h = document.documentElement;
+    var p1 = document.getElementById('ntHpWholeUiTheme');
+    if (on) {
+      localStorage.removeItem(DISABLED_KEY);
+      if (p1) p1.disabled = false;
+      h.classList.add('nt-hp-ui-active');
+      if (localStorage.getItem(MYTHIC_THEME_KEY) === '1') h.classList.add('nt-hp-blood');
+    } else {
+      localStorage.setItem(DISABLED_KEY, '1');
+      if (p1) p1.disabled = true;
+      h.classList.remove('nt-hp-ui-active', 'nt-hp-blood');
+    }
+  }
+
+  function getCtx() {
+    if (!sharedAudioCtx) {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (C) sharedAudioCtx = new C();
+    }
+    if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
+      sharedAudioCtx.resume().catch(function () {});
+    }
+    return sharedAudioCtx;
+  }
+
+  function playSynth(slot) {
+    var ctx = getCtx();
+    if (!ctx) return;
+    var now = ctx.currentTime;
+    if (slot === 'expelliarmus') {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(240, now);
+      o.frequency.exponentialRampToValueAtTime(920, now + 0.55);
+      g.gain.setValueAtTime(0.4, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now); o.stop(now + 1.15);
+    } else if (slot === 'avada') {
+      var o1 = ctx.createOscillator(), g1 = ctx.createGain();
+      o1.type = 'square';
+      o1.frequency.setValueAtTime(540, now);
+      o1.frequency.exponentialRampToValueAtTime(75, now + 1.0);
+      g1.gain.setValueAtTime(0.4, now);
+      g1.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+      o1.connect(g1); g1.connect(ctx.destination);
+      o1.start(now); o1.stop(now + 1.15);
+    } else if (slot === 'patronus') {
+      [523.25, 659.25, 783.99, 1046.50, 1318.51].forEach(function (freq, idx) {
+        var op = ctx.createOscillator(), gp = ctx.createGain();
+        op.type = 'sine';
+        op.frequency.setValueAtTime(freq, now + idx * 0.08);
+        gp.gain.setValueAtTime(0.28, now + idx * 0.08);
+        gp.gain.exponentialRampToValueAtTime(0.001, now + 3.8);
+        op.connect(gp); gp.connect(ctx.destination);
+        op.start(now + idx * 0.08); op.stop(now + 3.9);
+      });
+    } else if (slot === 'themeSong') {
+      stopAudio();
+      var notes = [493.88, 659.25, 783.99, 739.99, 659.25, 987.77, 880.00, 739.99];
+      var i = 0;
+      function next() {
+        var o2 = ctx.createOscillator(), g2 = ctx.createGain();
+        o2.type = 'sine';
+        o2.frequency.setValueAtTime(notes[i % notes.length], ctx.currentTime);
+        g2.gain.setValueAtTime(0.25, ctx.currentTime);
+        g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.42);
+        o2.connect(g2); g2.connect(ctx.destination);
+        o2.start(); o2.stop(ctx.currentTime + 0.45);
+        i++;
+        themeSynthTimer = setTimeout(next, 420);
+      }
+      next();
+    }
+  }
+
+  function playSound(slot, loop) {
+    getCtx();
+    var candidates = SOUND_FILES[slot] || [];
+    if (activePlayers[slot]) {
+      activePlayers[slot].pause();
+      activePlayers[slot].currentTime = 0;
+    }
+
+    function tryIndex(idx) {
+      if (idx >= candidates.length) {
+        playSynth(slot);
+        return;
+      }
+      var a = new Audio(GH_BASE + candidates[idx]);
+      a.loop = !!loop;
+      a.volume = 1.0;
+      a.onerror = function () { tryIndex(idx + 1); };
+      activePlayers[slot] = a;
+      a.play().catch(function () { tryIndex(idx + 1); });
+    }
+    tryIndex(0);
+  }
+
+  function triggerBoom(isMythic) {
+    var ctx = getCtx();
+    if (!ctx) return;
+    (isMythic ? [0, 0.22, 0.44, 0.7] : [0, 0.24, 0.48]).forEach(function (off) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(135, ctx.currentTime + off);
+      o.frequency.exponentialRampToValueAtTime(24, ctx.currentTime + off + 0.5);
+      g.gain.setValueAtTime(0.7, ctx.currentTime + off);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + off + 0.54);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(ctx.currentTime + off); o.stop(ctx.currentTime + off + 0.56);
+    });
+  }
+
+  function stopAudio() {
+    while (duelTimers.length) clearTimeout(duelTimers.pop());
+    if (themeSynthTimer) { clearTimeout(themeSynthTimer); themeSynthTimer = null; }
+    Object.keys(activePlayers).forEach(function (k) {
+      if (activePlayers[k]) { activePlayers[k].pause(); activePlayers[k].currentTime = 0; }
+    });
+  }
+
+  function launchPatronusCinema(card) {
+    if (countdownTick) clearInterval(countdownTick);
+    if (duelAnimId) cancelAnimationFrame(duelAnimId);
+    stopAudio();
+    getCtx();
+
+    root.innerHTML =
+      '<div id="ntHpStage" style="background:#030917;">' +
+        '<canvas id="ntHpCanvas"></canvas>' +
+        '<div style="position:relative;z-index:2;text-align:center;padding:18px;max-width:400px;width:100%;">' +
+          '<div id="ntHpPatTag" style="font-size:0.74rem;letter-spacing:0.22em;color:#7dd3fc;font-weight:900;margin-bottom:6px;text-shadow:0 0 12px #38bdf8;">THE LAKE AT HOGWARTS • FREEZING MIST</div>' +
+          '<h1 id="ntHpPatTitle" style="margin:0;font-size:1.55rem;font-weight:900;color:#ffffff;text-shadow:0 0 24px #38bdf8;">DEMENTORS SWARMING IN...</h1>' +
+          '<div id="ntHpPatRev" style="display:none;margin-top:14px;background:rgba(7,22,42,0.96);border:2px solid #7dd3fc;border-radius:18px;padding:16px;box-shadow:0 0 55px rgba(56,189,248,0.75);"></div>' +
+        '</div>' +
+      '</div>';
+
+    var stage = document.getElementById('ntHpStage');
+    var c = document.getElementById('ntHpCanvas');
+    if (!c) return;
+    var ctx = c.getContext('2d');
+    var w = c.width = window.innerWidth, h = c.height = window.innerHeight;
+
+    var dementors = [];
+    for (var d = 0; d < 22; d++) {
+      var angle = (d / 22) * Math.PI * 2;
+      var dist = Math.max(w, h) * 0.62;
+      dementors.push({
+        x: w * 0.5 + Math.cos(angle) * dist,
+        y: h * 0.42 + Math.sin(angle) * dist,
+        ang: angle, wobble: Math.random() * 10,
+        blasted: false, vx: 0, vy: 0, alpha: 1
+      });
+    }
+
+    var sparks = [];
+    var start = performance.now();
+    var patronusFired = false;
+    var shockRadius = 0;
+    var flashAlpha = 0;
+
+    duelTimers.push(setTimeout(function () {
+      var tag = document.getElementById('ntHpPatTag');
+      var tit = document.getElementById('ntHpPatTitle');
+      if (tag) tag.textContent = 'DARKNESS CLOSES IN...';
+      if (tit) tit.textContent = 'HARRY VANISHES IN THE MIST!';
+    }, 1500));
+
+    duelTimers.push(setTimeout(function () {
+      var tag = document.getElementById('ntHpPatTag');
+      var tit = document.getElementById('ntHpPatTitle');
+      if (tag) tag.textContent = 'ACROSS THE BRIGHTENING LAKE...';
+      if (tit) tit.textContent = 'A RADIANT STAG APPEARS!';
+    }, 2200));
+
+    duelTimers.push(setTimeout(function () {
+      patronusFired = true;
+      flashAlpha = 0.95;
+      if (stage) stage.classList.add('nt-hp-shake');
+      playSound('patronus', false);
+      triggerBoom(false);
+
+      var tag = document.getElementById('ntHpPatTag');
+      var tit = document.getElementById('ntHpPatTitle');
+      if (tag) tag.textContent = 'BLINDING SILVER LIGHT';
+      if (tit) {
+        tit.textContent = 'EXPECTO PATRONUM!';
+        tit.style.color = '#ffffff';
+        tit.style.textShadow = '0 0 40px #ffffff';
+      }
+
+      for (var i = 0; i < dementors.length; i++) {
+        var dm = dementors[i];
+        dm.blasted = true;
+        dm.vx = Math.cos(dm.ang) * 18;
+        dm.vy = Math.sin(dm.ang) * 18;
+      }
+
+      for (var s = 0; s < 160; s++) {
+        var sa = Math.random() * Math.PI * 2;
+        var sp = 2 + Math.random() * 15;
+        sparks.push({ x: w * 0.5, y: h * 0.42, vx: Math.cos(sa) * sp, vy: Math.sin(sa) * sp, life: 1 });
+      }
+    }, 3000));
+
+    duelTimers.push(setTimeout(function () {
+      var rev = document.getElementById('ntHpPatRev');
+      if (!rev) return;
+      rev.style.display = 'block';
+      rev.innerHTML =
+        '<div style="font-size:0.72rem;color:#7dd3fc;font-weight:900;">' + card.rarity + '</div>' +
+        '<div style="font-size:1.45rem;font-weight:900;color:#fff;margin:6px 0;">' + card.name + '</div>' +
+        '<p style="font-size:0.8rem;color:#e0f2fe;font-style:italic;margin:0 0 12px;">"' + card.quote + '"</p>' +
+        '<div style="display:flex;gap:8px;justify-content:center;">' +
+          '<button type="button" id="ntHpPatHubBtn" class="nt-hp-btn nt-hp-gold">Open Hogwarts Hub</button>' +
+          '<button type="button" id="ntHpPatAgainBtn" class="nt-hp-btn nt-hp-crim">Open Another Frog</button>' +
+        '</div>';
+      var hubBtn = document.getElementById('ntHpPatHubBtn');
+      var againBtn = document.getElementById('ntHpPatAgainBtn');
+      if (hubBtn) hubBtn.onclick = function () { cancelAnimationFrame(duelAnimId); openHub(); };
+      if (againBtn) againBtn.onclick = function () { cancelAnimationFrame(duelAnimId); launchClash(); };
+    }, 7000));
+
+    function drawHarrySilhouette(cx, cy, alpha) {
+      if (alpha <= 0) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = '#f8fafc';
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 24;
+      ctx.beginPath();
+      ctx.arc(cx, cy - 16, 9, 0, Math.PI * 2);
+      ctx.moveTo(cx - 15, cy + 24);
+      ctx.lineTo(cx - 10, cy - 5);
+      ctx.lineTo(cx + 10, cy - 5);
+      ctx.lineTo(cx + 15, cy + 24);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawBrightStag(cx, cy, glowAlpha, t) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      var scale = 1.25 + Math.sin(t * 6) * 0.04;
+      ctx.scale(scale, scale);
+
+      var aura = ctx.createRadialGradient(5, -10, 6, 5, -10, 95);
+      aura.addColorStop(0, 'rgba(255, 255, 255, ' + (glowAlpha * 0.75) + ')');
+      aura.addColorStop(0.45, 'rgba(56, 189, 248, ' + (glowAlpha * 0.45) + ')');
+      aura.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(5, -10, 95, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, ' + glowAlpha + ')';
+      ctx.shadowColor = '#7dd3fc';
+      ctx.shadowBlur = 42;
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.moveTo(-30, 12); ctx.lineTo(20, 10); ctx.lineTo(30, -14); ctx.lineTo(46, -22);
+      ctx.lineTo(34, -8); ctx.lineTo(24, 18); ctx.lineTo(28, 44);
+      ctx.moveTo(15, 16); ctx.lineTo(10, 44);
+      ctx.moveTo(-22, 15); ctx.lineTo(-26, 44);
+      ctx.moveTo(-30, 12); ctx.lineTo(-36, 42);
+      ctx.moveTo(30, -18); ctx.lineTo(22, -50); ctx.lineTo(10, -62);
+      ctx.moveTo(22, -38); ctx.lineTo(36, -52);
+      ctx.moveTo(34, -18); ctx.lineTo(38, -48); ctx.lineTo(50, -60);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function frame(now) {
+      if (!document.getElementById('ntHpCanvas')) return;
+      var t = (now - start) / 1000;
+      ctx.fillStyle = patronusFired ? 'rgba(10, 34, 64, 0.25)' : 'rgba(3, 9, 23, 0.34)';
+      ctx.fillRect(0, 0, w, h);
+
+      var cx = w * 0.5, cy = h * 0.42;
+
+      if (!patronusFired) {
+        var frost = ctx.createRadialGradient(cx, cy, w * 0.1, cx, cy, w * 0.8);
+        frost.addColorStop(0, 'rgba(56, 189, 248, 0.08)');
+        frost.addColorStop(1, 'rgba(186, 230, 253, ' + Math.min(0.48, t * 0.18) + ')');
+        ctx.fillStyle = frost;
+        ctx.fillRect(0, 0, w, h);
+
+        var harryAlpha = t < 1.0 ? 0.95 : Math.max(0, 0.95 - (t - 1.0) * 0.7);
+        drawHarrySilhouette(cx, cy + 8, harryAlpha);
+      }
+
+      for (var i = 0; i < dementors.length; i++) {
+        var dm = dementors[i];
+        if (!dm.blasted) {
+          dm.x += (cx - dm.x) * 0.018;
+          dm.y += (cy - dm.y) * 0.018;
+        } else {
+          dm.x += dm.vx;
+          dm.y += dm.vy;
+          dm.alpha = Math.max(0, dm.alpha - 0.045);
+        }
+        if (dm.alpha <= 0) continue;
+
+        ctx.save();
+        ctx.globalAlpha = dm.alpha;
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.6;
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.arc(dm.x, dm.y - 14, 12, 0, Math.PI * 2);
+        ctx.moveTo(dm.x - 18, dm.y - 4);
+        ctx.quadraticCurveTo(dm.x, dm.y - 24, dm.x + 18, dm.y - 4);
+        ctx.lineTo(dm.x + 14 + Math.sin(t * 8 + dm.wobble) * 7, dm.y + 38);
+        ctx.lineTo(dm.x, dm.y + 26);
+        ctx.lineTo(dm.x - 14 + Math.cos(t * 8 + dm.wobble) * 7, dm.y + 38);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#bae6fd';
+        ctx.fillRect(dm.x - 5, dm.y - 16, 3, 3);
+        ctx.fillRect(dm.x + 2, dm.y - 16, 3, 3);
+        ctx.restore();
+      }
+
+      if (t >= 2.1) {
+        var stagAlpha = patronusFired ? 1.0 : Math.min(1.0, (t - 2.1) / 0.7);
+        drawBrightStag(cx, cy - 12, stagAlpha, t);
+      }
+
+      if (patronusFired) {
+        if (flashAlpha > 0) {
+          ctx.fillStyle = 'rgba(255, 255, 255, ' + flashAlpha + ')';
+          ctx.fillRect(0, 0, w, h);
+          flashAlpha = Math.max(0, flashAlpha - 0.028);
+        }
+        shockRadius += 19;
+        if (shockRadius < Math.max(w, h) * 1.2) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 255, 255, ' + Math.max(0, 1 - shockRadius / (Math.max(w, h) * 1.2)) + ')';
+          ctx.lineWidth = 12;
+          ctx.shadowColor = '#ffffff';
+          ctx.shadowBlur = 45;
+          ctx.beginPath();
+          ctx.arc(cx, cy, shockRadius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      for (var j = sparks.length - 1; j >= 0; j--) {
+        var sp = sparks[j]; sp.x += sp.vx; sp.y += sp.vy; sp.life -= 0.015;
+        if (sp.life <= 0) { sparks.splice(j, 1); continue; }
+        ctx.globalAlpha = sp.life; ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, 3.6, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      if (t < 10.5) duelAnimId = requestAnimationFrame(frame);
+    }
+    duelAnimId = requestAnimationFrame(frame);
+  }
+
+  function drawForgedCrest(ctx, cx, cy, scale, glowIntensity) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+    ctx.shadowColor = '#fbbf24';
+    ctx.shadowBlur = 18 + glowIntensity * 28;
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -30); ctx.lineTo(26, 18); ctx.lineTo(-26, 18); ctx.closePath(); ctx.stroke();
+    ctx.fillStyle = 'rgba(253, 224, 71, ' + (0.35 + glowIntensity * 0.65) + ')';
+    ctx.beginPath();
+    ctx.moveTo(4, -22); ctx.lineTo(-10, 2); ctx.lineTo(0, 2); ctx.lineTo(-4, 22); ctx.lineTo(12, -2); ctx.lineTo(2, -2);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  function launchClash() {
+    if (countdownTick) clearInterval(countdownTick);
+    if (duelAnimId) cancelAnimationFrame(duelAnimId);
+    stopAudio();
+    getCtx();
+
+    root.innerHTML =
+      '<div id="ntHpStage">' +
+        '<canvas id="ntHpCanvas"></canvas>' +
+        '<div style="position:relative;z-index:2;text-align:center;padding:18px;max-width:400px;width:100%;">' +
+          '<div id="ntHpTag" style="font-size:0.72rem;letter-spacing:0.22em;color:#fbbf24;font-weight:900;margin-bottom:6px;">WIZARDING DUEL • PART 1 OF 2</div>' +
+          '<h1 id="ntHpHeadline" style="margin:0;font-size:1.55rem;font-weight:900;color:#fff;text-shadow:0 0 24px #ff3b3b;">EXPELLIARMUS!</h1>' +
+          '<div id="ntHpBarWrap" style="width:240px;height:6px;background:rgba(255,255,255,0.14);border-radius:999px;margin:12px auto 6px;overflow:hidden;border:1px solid rgba(251,191,36,0.5);">' +
+            '<div id="ntHpBarFill" style="width:0%;height:100%;background:linear-gradient(90deg,#ef4444,#fbbf24,#10b981);"></div>' +
+          '</div>' +
+          '<div id="ntHpTimerTxt" style="font-size:0.72rem;color:#fde68a;font-weight:800;letter-spacing:0.1em;">0.0s / 15.0s</div>' +
+          '<div id="ntHpRev" style="display:none;margin-top:14px;background:rgba(28,4,9,0.95);border:2px solid #fbbf24;border-radius:18px;padding:16px;box-shadow:0 0 40px rgba(251,191,36,0.45);"></div>' +
+        '</div>' +
+      '</div>';
+
+    var stage = document.getElementById('ntHpStage');
+    var c = document.getElementById('ntHpCanvas');
+    if (!c) return;
+    var ctx = c.getContext('2d');
+    var w = c.width = window.innerWidth, h = c.height = window.innerHeight;
+
+    var stars = [];
+    for (var s = 0; s < 105; s++) {
+      stars.push({
+        x: Math.random() * w, y: Math.random() * h,
+        r: 0.6 + Math.random() * 1.9, twinkle: Math.random() * Math.PI * 2, speed: 0.02 + Math.random() * 0.04
+      });
+    }
+
+    playSound('expelliarmus', false);
+
+    duelTimers.push(setTimeout(function () {
+      var tagEl = document.getElementById('ntHpTag');
+      var headEl = document.getElementById('ntHpHeadline');
+      if (tagEl) tagEl.textContent = 'HOLDING THE LINE...';
+      if (headEl) { headEl.textContent = '...'; headEl.style.textShadow = '0 0 24px #fbbf24'; }
+    }, 6500));
+
+    duelTimers.push(setTimeout(function () {
+      var tagEl = document.getElementById('ntHpTag');
+      var headEl = document.getElementById('ntHpHeadline');
+      if (tagEl) tagEl.textContent = 'WIZARDING DUEL • PART 2 OF 2';
+      if (headEl) { headEl.textContent = 'AVADA KEDAVRA!'; headEl.style.textShadow = '0 0 26px #34d399'; }
+      playSound('avada', false);
+    }, 7500));
+
+    var start = performance.now();
+    var totalDuration = 15.0;
+    var exploded = false;
+    var parts = [];
+
+    function drawLightning(x1, y1, x2, y2, color, glow, jitter) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.shadowColor = glow;
+      ctx.shadowBlur = 24;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      var segs = 16;
+      for (var i = 1; i < segs; i++) {
+        var frac = i / segs;
+        ctx.lineTo(x1 + (x2 - x1) * frac, y1 + (y2 - y1) * frac + (Math.random() - 0.5) * jitter);
+      }
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function frame(now) {
+      if (!document.getElementById('ntHpCanvas')) return;
+      var t = Math.min(totalDuration + 6, (now - start) / 1000);
+      ctx.fillStyle = 'rgba(4, 1, 6, 0.32)';
+      ctx.fillRect(0, 0, w, h);
+
+      for (var st = 0; st < stars.length; st++) {
+        var star = stars[st];
+        star.twinkle += star.speed;
+        var alpha = 0.35 + 0.65 * Math.abs(Math.sin(star.twinkle));
+        ctx.fillStyle = st % 5 === 0 ? 'rgba(253, 224, 71, ' + alpha + ')' : 'rgba(255, 255, 255, ' + alpha + ')';
+        ctx.beginPath(); ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2); ctx.fill();
+      }
+
+      var cy = h * 0.42;
+      var meetX = w * 0.5 + Math.sin(t * 14) * 18;
+
+      if (t < totalDuration) {
+        var pct = Math.min(100, Math.round((t / totalDuration) * 100));
+        var bar = document.getElementById('ntHpBarFill');
+        var txt = document.getElementById('ntHpTimerTxt');
+        if (bar) bar.style.width = pct + '%';
+        if (txt) txt.textContent = Math.min(15.0, t).toFixed(1) + 's / 15.0s';
+
+        drawForgedCrest(ctx, meetX, cy, 0.9 + (pct / 100) * 0.35, pct / 100);
+
+        var redReach = Math.min(1, t / 1.4);
+        drawLightning(20, cy, 20 + (meetX - 20) * redReach, cy, '#ff3b3b', '#dc2626', 26);
+
+        if (t >= 7.5) {
+          var greenReach = Math.min(1, (t - 7.5) / 1.1);
+          drawLightning(w - 20, cy, (w - 20) - ((w - 20) - meetX) * greenReach, cy, '#34d399', '#059669', 28);
+
+          var clashProgress = (t - 7.5) / 7.5;
+          var orbR = 16 + clashProgress * 55 + Math.random() * 14;
+          var grad = ctx.createRadialGradient(meetX, cy, 4, meetX, cy, orbR);
+          grad.addColorStop(0, '#ffffff');
+          grad.addColorStop(0.45, '#fbbf24');
+          grad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath(); ctx.arc(meetX, cy, orbR, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (!exploded) {
+        exploded = true;
+        var card = rollCard();
+        var myth = card.tier === 'mythic';
+
+        var unl = [];
+        try { unl = JSON.parse(localStorage.getItem(UNLOCKED_KEY) || '[]'); } catch (e) {}
+        if (unl.indexOf(card.id) === -1) { unl.push(card.id); localStorage.setItem(UNLOCKED_KEY, JSON.stringify(unl)); }
+        if (myth) localStorage.setItem(MYTHIC_THEME_KEY, '1');
+        setHpTheme(true);
+
+        if (card.id === 'harry') {
+          cancelAnimationFrame(duelAnimId);
+          launchPatronusCinema(card);
+          return;
+        }
+
+        if (stage) stage.classList.add('nt-hp-shake');
+        triggerBoom(myth);
+
+        for (var i = 0; i < (myth ? 150 : 100); i++) {
+          var a = Math.random() * Math.PI * 2, s = 2 + Math.random() * 12;
+          parts.push({
+            x: w * 0.5, y: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1,
+            col: myth ? (i % 2 ? '#fde047' : '#dc2626') : (i % 3 === 0 ? '#fbbf24' : (i % 2 ? '#ef4444' : '#10b981'))
+          });
+        }
+
+        var barWrap = document.getElementById('ntHpBarWrap');
+        var timerTxt = document.getElementById('ntHpTimerTxt');
+        var tagEl = document.getElementById('ntHpTag');
+        var headEl = document.getElementById('ntHpHeadline');
+        if (barWrap) barWrap.style.display = 'none';
+        if (timerTxt) timerTxt.style.display = 'none';
+        if (tagEl) tagEl.textContent = myth ? 'MYTHIC BLOOD BANNER UNLOCKED!' : 'CHOCOLATE FROG CARD UNLOCKED';
+        if (headEl) headEl.textContent = myth ? 'BOOM! BOOM! BOOM!' : 'PRIORI INCANTATEM!';
+
+        var rev = document.getElementById('ntHpRev');
+        if (rev) {
+          rev.style.display = 'block';
+          rev.innerHTML =
+            '<div style="font-size:0.7rem;color:#fbbf24;font-weight:900;">' + card.rarity + '</div>' +
+            '<div style="font-size:1.4rem;font-weight:900;color:#fff;margin:6px 0;">' + card.name + '</div>' +
+            '<p style="font-size:0.8rem;color:#f3d5b5;font-style:italic;margin:0 0 12px;">"' + card.quote + '"</p>' +
+            '<div style="display:flex;gap:8px;justify-content:center;">' +
+              '<button type="button" id="ntHpHubBtn" class="nt-hp-btn nt-hp-gold">Open Hogwarts Hub</button>' +
+              '<button type="button" id="ntHpAgainBtn" class="nt-hp-btn nt-hp-crim">Open Another</button>' +
+            '</div>';
+          var hubBtn = document.getElementById('ntHpHubBtn');
+          var againBtn = document.getElementById('ntHpAgainBtn');
+          if (hubBtn) hubBtn.onclick = function () { cancelAnimationFrame(duelAnimId); openHub(); };
+          if (againBtn) againBtn.onclick = function () { cancelAnimationFrame(duelAnimId); launchClash(); };
+        }
+      }
+
+      for (var j = parts.length - 1; j >= 0; j--) {
+        var pt = parts[j]; pt.x += pt.vx; pt.y += pt.vy; pt.life -= 0.016;
+        if (pt.life <= 0) { parts.splice(j, 1); continue; }
+        ctx.globalAlpha = pt.life; ctx.fillStyle = pt.col;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 3.8, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (t < totalDuration + 5.5) duelAnimId = requestAnimationFrame(frame);
+    }
+    duelAnimId = requestAnimationFrame(frame);
+  }
+
+  function showConsent() {
+    if (countdownTick) clearInterval(countdownTick);
+    root.innerHTML =
+      '<div class="nt-hp-ov"><div class="nt-hp-modal">' +
+        '<h2 style="margin:0 0 8px;color:#fbbf24;font-size:1.1rem;">HBO Harry Potter Takeover</h2>' +
+        '<p style="font-size:0.8rem;color:#f3d5b5;margin:0 0 12px;">Begin the 15-second Expelliarmus vs Avada Kedavra spell duel, Harry Potter Dementor Patronus scene, looping HP Theme, and Chocolate Frog cards?</p>' +
+        '<div style="display:flex;gap:8px;">' +
+          '<button type="button" id="ntHpGo" class="nt-hp-btn nt-hp-gold" style="flex:2;">Begin 15s Spell Duel</button>' +
+          '<button type="button" id="ntHpNo" class="nt-hp-btn nt-hp-crim" style="flex:1;">Open Hub</button>' +
+        '</div>' +
+      '</div></div>';
+    var noBtn = document.getElementById('ntHpNo');
+    var goBtn = document.getElementById('ntHpGo');
+    if (noBtn) noBtn.onclick = function () { localStorage.setItem(CONSENT_KEY, 'yes'); openHub(); };
+    if (goBtn) goBtn.onclick = function () { localStorage.setItem(CONSENT_KEY, 'yes'); setHpTheme(true); launchClash(); };
+  }
+
+  function openHub() {
+    if (countdownTick) clearInterval(countdownTick);
+    var savedIso = localStorage.getItem(CUSTOM_DATE_KEY) || DEFAULT_ISO_GMT;
+    var blood = localStorage.getItem(MYTHIC_THEME_KEY) === '1';
+    var unl = [];
+    try { unl = JSON.parse(localStorage.getItem(UNLOCKED_KEY) || '[]'); } catch (e) {}
+
+    var cards = FROG_CARDS.map(function (c) {
+      var ok = unl.indexOf(c.id) !== -1;
+      return '<div class="nt-hp-card ' + (c.tier || '') + ' ' + (ok ? '' : 'locked') + '"><div style="font-size:0.58rem;color:#fbbf24;font-weight:900;">' + (ok ? c.rarity : 'LOCKED') + '</div><div style="font-size:0.78rem;font-weight:800;color:#fff;">' + (ok ? c.name : '???') + '</div></div>';
+    }).join('');
+
+    var isHpSkin = document.documentElement.classList.contains('nt-hp-ui-active');
+
+    root.innerHTML =
+      '<div class="nt-hp-ov"><div class="nt-hp-modal ' + (blood ? 'blood' : '') + '">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+          '<strong style="color:#fbbf24;font-size:1.05rem;">HBO Harry Potter Hub</strong>' +
+          '<button type="button" id="ntHpClose" class="nt-hp-btn nt-hp-crim" style="padding:5px 10px;">Back</button>' +
+        '</div>' +
+        '<div class="nt-hp-g2" style="margin-bottom:12px;">' +
+          '<button type="button" id="ntHpFrog" class="nt-hp-btn nt-hp-gold">15s Spell Duel</button>' +
+          '<button type="button" id="ntHpPatBtn" class="nt-hp-btn nt-hp-silver">Expecto Patronum</button>' +
+        '</div>' +
+        '<div class="nt-hp-box">' +
+          '<div style="font-size:0.7rem;color:#fbbf24;font-weight:800;margin-bottom:8px;">COUNTDOWN (25 DEC 2026 • 08:00 GMT)</div>' +
+          '<div class="nt-hp-g4">' +
+            '<div class="nt-hp-tbox"><span class="nt-hp-tnum" id="ntHpD">--</span><span class="nt-hp-tlbl">Days</span></div>' +
+            '<div class="nt-hp-tbox"><span class="nt-hp-tnum" id="ntHpH">--</span><span class="nt-hp-tlbl">Hours</span></div>' +
+            '<div class="nt-hp-tbox"><span class="nt-hp-tnum" id="ntHpM">--</span><span class="nt-hp-tlbl">Mins</span></div>' +
+            '<div class="nt-hp-tbox"><span class="nt-hp-tnum" id="ntHpS">--</span><span class="nt-hp-tlbl">Secs</span></div>' +
+          '</div>' +
+          '<input type="datetime-local" id="ntHpWheel" value="' + savedIso.slice(0, 16) + '" style="width:100%;margin-top:10px;padding:8px;border-radius:10px;border:1px solid #fbbf24;background:#190307;color:#fbbf24;font-weight:800;">' +
+        '</div>' +
+        '<div class="nt-hp-box">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+            '<span style="font-size:0.7rem;color:#fbbf24;font-weight:800;">SOUND BOARD (HP THEME LOOPS)</span>' +
+            '<button type="button" id="ntHpStop" class="nt-hp-btn nt-hp-crim" style="padding:3px 8px;font-size:0.66rem;">Stop</button>' +
+          '</div>' +
+          '<div class="nt-hp-g3">' +
+            '<button type="button" class="nt-hp-btn nt-hp-gold" data-s="expelliarmus">Expelliarmus</button>' +
+            '<button type="button" class="nt-hp-btn nt-hp-gold" data-s="avada">Avada</button>' +
+            '<button type="button" class="nt-hp-btn nt-hp-crim" data-s="themeSong">HP Theme</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="nt-hp-box"><div class="nt-hp-g2">' + cards + '</div></div>' +
+        '<button type="button" id="ntHpSkinSwitchBtn" class="nt-hp-btn nt-hp-gold nt-hp-full" style="margin-bottom:8px;">' + (isHpSkin ? 'Switch App to Normal UI (Keep Hub)' : 'Restore Harry Potter App UI') + '</button>' +
+        '<button type="button" id="ntHpWipe" class="nt-hp-btn nt-hp-dang nt-hp-full">Reset Progress &amp; Switch to Normal UI</button>' +
+      '</div></div>';
+
+    var frogBtn = document.getElementById('ntHpFrog');
+    var patBtn = document.getElementById('ntHpPatBtn');
+    if (frogBtn) frogBtn.onclick = function () { clearInterval(countdownTick); launchClash(); };
+    if (patBtn) patBtn.onclick = function () { clearInterval(countdownTick); launchPatronusCinema(FROG_CARDS[3]); };
+
+    root.querySelectorAll('[data-s]').forEach(function (b) {
+      b.onclick = function () { var s = b.getAttribute('data-s'); playSound(s, s === 'themeSong'); };
+    });
+    var stopBtn = document.getElementById('ntHpStop');
+    if (stopBtn) stopBtn.onclick = stopAudio;
+
+    var skinBtn = document.getElementById('ntHpSkinSwitchBtn');
+    if (skinBtn) {
+      skinBtn.onclick = function () {
+        var nowHp = !document.documentElement.classList.contains('nt-hp-ui-active');
+        setHpTheme(nowHp);
+        this.textContent = nowHp ? 'Switch App to Normal UI (Keep Hub)' : 'Restore Harry Potter App UI';
+        if (typeof toast === 'function') toast(nowHp ? 'Harry Potter App UI Restored!' : 'Switched to Normal UI (Tap HBO Harry Potter pill anytime to restore).');
+      };
+    }
+
+    var wheel = document.getElementById('ntHpWheel');
+    function tick() {
+      var dEl = document.getElementById('ntHpD');
+      var hEl = document.getElementById('ntHpH');
+      var mEl = document.getElementById('ntHpM');
+      var sEl = document.getElementById('ntHpS');
+      if (!dEl || !hEl || !mEl || !sEl) {
+        if (countdownTick) clearInterval(countdownTick);
+        return;
+      }
+      var custom = localStorage.getItem(CUSTOM_DATE_KEY);
+      var target = custom ? new Date(custom).getTime() : new Date(DEFAULT_ISO_GMT).getTime();
+      var diff = Math.max(0, target - Date.now());
+      dEl.textContent = Math.floor(diff / 86400000);
+      hEl.textContent = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, '0');
+      mEl.textContent = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+      sEl.textContent = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
+    }
+    if (wheel) {
+      wheel.onchange = function () { if (wheel.value) { localStorage.setItem(CUSTOM_DATE_KEY, wheel.value); tick(); } };
+    }
+    tick();
+    countdownTick = setInterval(tick, 500);
+
+    var closeBtn = document.getElementById('ntHpClose');
+    if (closeBtn) closeBtn.onclick = function () { clearInterval(countdownTick); root.innerHTML = ''; mountFab(); };
+
+    var wipeBtn = document.getElementById('ntHpWipe');
+    if (wipeBtn) {
+      wipeBtn.onclick = function () {
+        clearInterval(countdownTick); stopAudio(); setHpTheme(false);
+        localStorage.removeItem(CONSENT_KEY); localStorage.removeItem(CUSTOM_DATE_KEY);
+        localStorage.removeItem(UNLOCKED_KEY); localStorage.removeItem(MYTHIC_THEME_KEY);
+        root.innerHTML = '';
+        mountFab();
+        if (typeof toast === 'function') toast('Normal UI restored. Tap HBO Harry Potter anytime to bring it back.');
+      };
+    }
+  }
+
+  function mountFab() {
+    if (localStorage.getItem(GLOBAL_OFF) === '1') return;
+    if (document.getElementById('ntHpFab')) return;
+    var b = document.createElement('button');
+    b.id = 'ntHpFab'; b.type = 'button';
+    b.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg><span>HBO Harry Potter</span>';
+    b.onclick = function () {
+      getCtx();
+      if (localStorage.getItem(CONSENT_KEY) === 'yes') openHub();
+      else showConsent();
+    };
+    root.appendChild(b);
+  }
+
+  if (localStorage.getItem(GLOBAL_OFF) !== '1') {
+    mountFab();
+    if (localStorage.getItem(DISABLED_KEY) !== '1') {
+      setHpTheme(true);
+      if (!localStorage.getItem(CONSENT_KEY)) {
+        showConsent();
+      }
+    }
+  }
+})();
+</script>
+<!-- === PART 2: HARRY POTTER CINEMA & HUB END === -->
+<!-- === PART 3: ADMIN ENABLE & DENIED CODES START === -->
+<script id="ntHpPart3AdminCodes">
+(function () {
+  var ENABLE_CODE = 'nt-pro/v2-2026/hboharrypotterupd/enable';
+  var DENY_CODE   = 'nt-pro/v2-2026/hboharrypotterupd/denied';
+
+  // Global Remote Switch: Create hp-status.json in Adzz2012/nighttap-sounds with {"enabled": false} to shut down for ALL users simultaneously
+  var REMOTE_STATUS_URL = 'https://' + 'cdn.jsdelivr.net/gh/Adzz2012/nighttap-sounds@main/hp-status.json';
+
+  function showAdminConfirmationBanner(isEnabled) {
+    var old = document.getElementById('ntHpAdminConfirmBanner');
+    if (old) old.remove();
+
+    var banner = document.createElement('div');
+    banner.id = 'ntHpAdminConfirmBanner';
+    banner.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:99999;padding:12px 18px;border-radius:14px;font-weight:900;font-size:0.8rem;text-align:center;max-width:92vw;box-shadow:0 12px 35px rgba(0,0,0,0.85);' +
+      (isEnabled
+        ? 'background:linear-gradient(135deg,#fde047,#d97706);color:#1c0307;border:2px solid #fff;'
+        : 'background:linear-gradient(135deg,#991b1b,#450a0a);color:#fecaca;border:2px solid #f87171;');
+    banner.innerHTML = isEnabled
+      ? 'ACCESS GRANTED: HBO Harry Potter Update ENABLED'
+      : 'ACCESS DENIED: HBO Harry Potter Update SHUT DOWN FOR EVERYONE';
+    document.body.appendChild(banner);
+    setTimeout(function () { if (banner.parentNode) banner.remove(); }, 4500);
+  }
+
+  function activateHpUpdate(silent) {
+    localStorage.removeItem('nighttap.hp_global_killswitch.v1');
+    localStorage.removeItem('nighttap.hp_ui_disabled');
+    var p1 = document.getElementById('ntHpWholeUiTheme');
+    if (p1) p1.disabled = false;
+    document.documentElement.classList.add('nt-hp-ui-active');
+    if (!silent) {
+      showAdminConfirmationBanner(true);
+      setTimeout(function () { location.reload(); }, 900);
+    }
+  }
+
+  function disableHpUpdate(silent) {
+    localStorage.setItem('nighttap.hp_global_killswitch.v1', '1');
+    localStorage.setItem('nighttap.hp_ui_disabled', '1');
+    document.documentElement.classList.remove('nt-hp-ui-active', 'nt-hp-blood', 'nt-hp-on');
+    var p1 = document.getElementById('ntHpWholeUiTheme');
+    if (p1) p1.disabled = true;
+    var root = document.getElementById('ntHpRoot');
+    if (root) root.innerHTML = '';
+    var fab = document.getElementById('ntHpFab');
+    if (fab) fab.remove();
+    if (!silent) {
+      showAdminConfirmationBanner(false);
+    }
+  }
+
+  if (REMOTE_STATUS_URL) {
+    fetch(REMOTE_STATUS_URL + '?t=' + Date.now())
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (data && data.enabled === false) {
+          disableHpUpdate(true);
+        }
+      })
+      .catch(function () {});
+  }
+
+  function checkCode(val) {
+    if (!val) return;
+    var low = String(val).trim().toLowerCase();
+    if (low === ENABLE_CODE.toLowerCase()) activateHpUpdate(false);
+    else if (low === DENY_CODE.toLowerCase()) disableHpUpdate(false);
+  }
+
+  document.addEventListener('input', function (e) {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
+      checkCode(e.target.value);
+    }
+  }, true);
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
+      checkCode(e.target.value);
+    }
+  }, true);
+})();
+</script>
+<!-- === PART 3: ADMIN ENABLE & DENIED CODES END === -->
+<!-- === PART 4: 15s DUEL & ALWAYS-ON HP THEME START === -->
+<script id="ntHpPart4AlwaysOn">
+(function () {
+  var GH_BASE          = 'https://' + 'cdn.jsdelivr.net/gh/Adzz2012/nighttap-sounds@main/';
+  var THEME_CANDIDATES = ['hp-theme.mp3.mp3', 'hp-theme.mp3'];
+  var THEME_MUTED_KEY  = 'nighttap.hp_theme_bgm_muted.v1';
+  var GLOBAL_OFF       = 'nighttap.hp_global_killswitch.v1';
+  var DISABLED_KEY     = 'nighttap.hp_ui_disabled';
+
+  var bgmAudio         = null;
+  var bgmCtx           = null;
+  var bgmSynthTimer    = null;
+  var isBgmPlaying     = false;
+  var tryingAudio      = false;
+
+  function isPreNightOutActive() {
+    var html = document.documentElement;
+    var body = document.body;
+    var cls = ((html ? html.className : '') + ' ' + (body ? body.className : '')).toLowerCase();
+    if (cls.indexOf('nt-bw-mode') !== -1 || cls.indexOf('prenight') !== -1 || cls.indexOf('pre-night') !== -1 || cls.indexOf('pno') !== -1) {
+      return true;
+    }
+    return !!document.querySelector('[data-mode="prenight"].active, [data-mode="pno"].active, .pno-active');
+  }
+
+  function shouldPlayAlwaysOnTheme() {
+    if (localStorage.getItem(GLOBAL_OFF) === '1') return false;
+    if (localStorage.getItem(DISABLED_KEY) === '1') return false;
+    if (localStorage.getItem(THEME_MUTED_KEY) === '1') return false;
+    if (isPreNightOutActive()) return false;
+    if (document.getElementById('ntHpStage')) return false;
+    return true;
+  }
+
+  function stopAlwaysOnTheme() {
+    isBgmPlaying = false;
+    tryingAudio = false;
+    if (bgmSynthTimer) {
+      clearTimeout(bgmSynthTimer);
+      bgmSynthTimer = null;
+    }
+    if (bgmAudio) {
+      try { bgmAudio.pause(); } catch (e) {}
+    }
+  }
+
+  function startCelestaLoop() {
+    if (bgmSynthTimer) return;
+    var C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return;
+    if (!bgmCtx) bgmCtx = new C();
+    if (bgmCtx.state === 'suspended') bgmCtx.resume().catch(function () {});
+
+    var notes = [493.88, 659.25, 783.99, 739.99, 659.25, 987.77, 880.00, 739.99];
+    var step = 0;
+    function tickNote() {
+      if (!shouldPlayAlwaysOnTheme()) {
+        stopAlwaysOnTheme();
+        return;
+      }
+      try {
+        var o = bgmCtx.createOscillator();
+        var g = bgmCtx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(notes[step % notes.length], bgmCtx.currentTime);
+        g.gain.setValueAtTime(0.14, bgmCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, bgmCtx.currentTime + 0.45);
+        o.connect(g);
+        g.connect(bgmCtx.destination);
+        o.start();
+        o.stop(bgmCtx.currentTime + 0.48);
+      } catch (e) {}
+      step++;
+      bgmSynthTimer = setTimeout(tickNote, 450);
+    }
+    isBgmPlaying = true;
+    tickNote();
+  }
+
+  function startAlwaysOnTheme() {
+    if (!shouldPlayAlwaysOnTheme() || isBgmPlaying || tryingAudio) return;
+    tryingAudio = true;
+
+    function tryFile(idx) {
+      if (idx >= THEME_CANDIDATES.length) {
+        tryingAudio = false;
+        startCelestaLoop();
+        return;
+      }
+      if (!bgmAudio) {
+        bgmAudio = new Audio();
+        bgmAudio.loop = true;
+        bgmAudio.volume = 0.45;
+      }
+      bgmAudio.onerror = function () { tryFile(idx + 1); };
+      bgmAudio.src = GH_BASE + THEME_CANDIDATES[idx];
+      var p = bgmAudio.play();
+      if (p && typeof p.then === 'function') {
+        p.then(function () {
+          tryingAudio = false;
+          isBgmPlaying = true;
+        }).catch(function () {
+          tryingAudio = false;
+          isBgmPlaying = false;
+        });
+      } else {
+        tryingAudio = false;
+        isBgmPlaying = true;
+      }
+    }
+    tryFile(0);
+  }
+
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (evt) {
+    document.addEventListener(evt, function () {
+      if (shouldPlayAlwaysOnTheme() && !isBgmPlaying) {
+        startAlwaysOnTheme();
+      }
+    }, { passive: true });
+  });
+
+  // Safe single polling loop (zero MutationObserver recursion, zero performance.now override)
+  var activeStageRef = null;
+  var stageStartMs = 0;
+
+  setInterval(function () {
+    // 1. Manage Always-On HP Theme BGM
+    if (!shouldPlayAlwaysOnTheme()) {
+      if (isBgmPlaying) stopAlwaysOnTheme();
+    } else if (!isBgmPlaying && !tryingAudio) {
+      startAlwaysOnTheme();
+    }
+
+    // 2. Inject "HP Theme: ON / OFF" toggle inside Hogwarts Hub Sound Board
+    var stopBtn = document.getElementById('ntHpStop');
+    if (stopBtn && !document.getElementById('ntHpBgmToggleBtn')) {
+      var tBtn = document.createElement('button');
+      tBtn.id = 'ntHpBgmToggleBtn';
+      tBtn.type = 'button';
+      tBtn.className = 'nt-hp-btn nt-hp-crim';
+      tBtn.style.cssText = 'padding:3px 8px;font-size:0.66rem;margin-right:4px;';
+      tBtn.textContent = localStorage.getItem(THEME_MUTED_KEY) === '1' ? 'HP Theme: OFF' : 'HP Theme: ON';
+      tBtn.onclick = function () {
+        var nowMuted = localStorage.getItem(THEME_MUTED_KEY) !== '1';
+        if (nowMuted) {
+          localStorage.setItem(THEME_MUTED_KEY, '1');
+          stopAlwaysOnTheme();
+          tBtn.textContent = 'HP Theme: OFF';
+        } else {
+          localStorage.removeItem(THEME_MUTED_KEY);
+          startAlwaysOnTheme();
+          tBtn.textContent = 'HP Theme: ON';
+        }
+      };
+      stopBtn.parentNode.insertBefore(tBtn, stopBtn);
+    }
+
+    // 3. Safe 15.0s Duel Display Clamp
+    var stage = document.getElementById('ntHpStage');
+    if (stage) {
+      if (stage !== activeStageRef) {
+        activeStageRef = stage;
+        stageStartMs = Date.now();
+        stopAlwaysOnTheme();
+      }
+      var elapsed = Math.min(15.0, (Date.now() - stageStartMs) / 1000);
+      var bar = document.getElementById('ntHpBarFill');
+      var txt = document.getElementById('ntHpTimerTxt');
+      if (bar) bar.style.width = Math.min(100, Math.round((elapsed / 15.0) * 100)) + '%';
+      if (txt) txt.textContent = elapsed.toFixed(1) + 's / 15.0s';
+    } else {
+      activeStageRef = null;
+    }
+  }, 100);
+})();
+</script>
+<!-- === PART 4: 15s DUEL & ALWAYS-ON HP THEME END === -->
+<!-- === PART 4B: NATIVE 15.0s SPELL DUEL START === -->
+<script id="ntHpPart4B15sDuel">
+(function () {
+  var GH_BASE = 'https://' + 'cdn.jsdelivr.net/gh/Adzz2012/nighttap-sounds@main/';
+  var UNLOCKED_KEY = 'nighttap.hp_unlocked_cards.v13';
+  var MYTHIC_THEME_KEY = 'nighttap.hp_blood_banner.v13';
+  var anim15 = null;
+  var timers15 = [];
+  var players15 = {};
+
+  var CARDS_15 = [
+    { id: 'golden_trio', name: 'The Golden Trio',      rarity: 'MYTHIC - 1 IN 100',       tier: 'mythic',    quote: 'Harry, Ron and Hermione - bound by unbreakable loyalty until the very end.' },
+    { id: 'james_lily',  name: 'James & Lily Potter',  rarity: 'ULTRA RARE - 1 IN 25',    tier: 'ultrarare', quote: 'Love as powerful as your mothers leaves its own mark.' },
+    { id: 'romione',     name: 'Hermione & Ron',       rarity: 'RARE - 1 IN 10',          tier: 'rare',      quote: 'Brilliant minds, fierce hearts, always side by side.' },
+    { id: 'harry',       name: 'Harry Potter',         rarity: 'PATRONUS CARD - SPECIAL', tier: 'patronus',  quote: 'Expecto Patronum! The stag across the lake was Prongs.' },
+    { id: 'dumbledore',  name: 'Albus Dumbledore',     rarity: 'WIZARD CARD - COMMON',    tier: 'common',    quote: 'Happiness can be found even in the darkest of times.' },
+    { id: 'mcgonagall',  name: 'Minerva McGonagall',   rarity: 'WIZARD CARD - COMMON',    tier: 'common',    quote: 'Have a biscuit, Potter. Piertotum Locomotor!' },
+    { id: 'voldemort',   name: 'Lord Voldemort',       rarity: 'DARK WIZARD - COMMON',    tier: 'common',    quote: 'There is no good and evil, there is only power.' },
+    { id: 'malfoy',      name: 'Draco Malfoy',         rarity: 'WIZARD CARD - COMMON',    tier: 'common',    quote: 'My father will hear about this!' },
+    { id: 'hermione',    name: 'Hermione Granger',     rarity: 'WIZARD CARD - COMMON',    tier: 'common',    quote: 'Its LeviOsa, not LevioSA!' },
+    { id: 'ron',         name: 'Ron Weasley',          rarity: 'WIZARD CARD - COMMON',    tier: 'common',    quote: 'Bloody hell!' },
+    { id: 'snape',       name: 'Severus Snape',        rarity: 'WIZARD CARD - COMMON',    tier: 'common',    quote: 'Turn to page 394... Always.' }
+  ];
+
+  function roll15() {
+    var r = Math.random() * 100;
+    if (r < 1) return CARDS_15[0];
+    if (r < 5) return CARDS_15[1];
+    if (r < 15) return CARDS_15[2];
+    if (r < 32) return CARDS_15[3];
+    var c = CARDS_15.slice(4);
+    return c[Math.floor(Math.random() * c.length)];
+  }
+
+  function playClip15(name, files) {
+    if (players15[name]) { try { players15[name].pause(); } catch (e) {} }
+    function next(i) {
+      if (i >= files.length) return;
+      var a = new Audio(GH_BASE + files[i]);
+      a.onerror = function () { next(i + 1); };
+      players15[name] = a;
+      a.play().catch(function () { next(i + 1); });
+    }
+    next(0);
+  }
+
+  function boom15(isMythic) {
+    try {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return;
+      var ctx = new C();
+      (isMythic ? [0, 0.22, 0.44, 0.7] : [0, 0.24, 0.48]).forEach(function (off) {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(135, ctx.currentTime + off);
+        o.frequency.exponentialRampToValueAtTime(24, ctx.currentTime + off + 0.5);
+        g.gain.setValueAtTime(0.7, ctx.currentTime + off);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + off + 0.54);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(ctx.currentTime + off); o.stop(ctx.currentTime + off + 0.56);
+      });
+    } catch (e) {}
+  }
+
+  function runExact15SecondDuel() {
+    if (anim15) cancelAnimationFrame(anim15);
+    while (timers15.length) clearTimeout(timers15.pop());
+
+    var root = document.getElementById('ntHpRoot');
+    if (!root) return;
+
+    root.innerHTML =
+      '<div id="ntHpStage">' +
+        '<canvas id="ntHpCanvas"></canvas>' +
+        '<div style="position:relative;z-index:2;text-align:center;padding:18px;max-width:400px;width:100%;">' +
+          '<div id="ntHpTag" style="font-size:0.72rem;letter-spacing:0.22em;color:#fbbf24;font-weight:900;margin-bottom:6px;">WIZARDING DUEL • PART 1 OF 2</div>' +
+          '<h1 id="ntHpHeadline" style="margin:0;font-size:1.55rem;font-weight:900;color:#fff;text-shadow:0 0 24px #ff3b3b;">EXPELLIARMUS!</h1>' +
+          '<div id="ntHpBarWrap" style="width:240px;height:6px;background:rgba(255,255,255,0.14);border-radius:999px;margin:12px auto 6px;overflow:hidden;border:1px solid rgba(251,191,36,0.5);">' +
+            '<div id="ntHpBarFill" style="width:0%;height:100%;background:linear-gradient(90deg,#ef4444,#fbbf24,#10b981);"></div>' +
+          '</div>' +
+          '<div id="ntHpTimerTxt" style="font-size:0.72rem;color:#fde68a;font-weight:800;letter-spacing:0.1em;">0.0s / 15.0s</div>' +
+          '<div id="ntHpRev" style="display:none;margin-top:14px;background:rgba(28,4,9,0.95);border:2px solid #fbbf24;border-radius:18px;padding:16px;box-shadow:0 0 40px rgba(251,191,36,0.45);"></div>' +
+        '</div>' +
+      '</div>';
+
+    var stage = document.getElementById('ntHpStage');
+    var c = document.getElementById('ntHpCanvas');
+    var ctx = c.getContext('2d');
+    var w = c.width = window.innerWidth, h = c.height = window.innerHeight;
+
+    var stars = [];
+    for (var s = 0; s < 100; s++) {
+      stars.push({ x: Math.random() * w, y: Math.random() * h, r: 0.6 + Math.random() * 1.8, tw: Math.random() * 6.28, sp: 0.03 });
+    }
+
+    playClip15('exp', ['expelliarmus.mp3.mp3', 'expelliarmus.mp3']);
+
+    timers15.push(setTimeout(function () {
+      var tag = document.getElementById('ntHpTag'), head = document.getElementById('ntHpHeadline');
+      if (tag) tag.textContent = 'HOLDING THE LINE...';
+      if (head) head.textContent = '...';
+    }, 6500));
+
+    timers15.push(setTimeout(function () {
+      var tag = document.getElementById('ntHpTag'), head = document.getElementById('ntHpHeadline');
+      if (tag) tag.textContent = 'WIZARDING DUEL • PART 2 OF 2';
+      if (head) { head.textContent = 'AVADA KEDAVRA!'; head.style.textShadow = '0 0 26px #34d399'; }
+      playClip15('avada', ['avada.mp3.mp3', 'avada.mp3']);
+    }, 7500));
+
+    var startMs = Date.now();
+    var totalSec = 15.0;
+    var exploded = false;
+    var parts = [];
+
+    function bolt(x1, y1, x2, y2, col, glow) {
+      ctx.save(); ctx.strokeStyle = col; ctx.shadowColor = glow; ctx.shadowBlur = 22; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(x1, y1);
+      for (var i = 1; i < 15; i++) {
+        var f = i / 15;
+        ctx.lineTo(x1 + (x2 - x1) * f, y1 + (y2 - y1) * f + (Math.random() - 0.5) * 26);
+      }
+      ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore();
+    }
+
+    function loop() {
+      var t = (Date.now() - startMs) / 1000;
+      ctx.fillStyle = 'rgba(4, 1, 6, 0.32)';
+      ctx.fillRect(0, 0, w, h);
+
+      for (var i = 0; i < stars.length; i++) {
+        var st = stars[i]; st.tw += st.sp;
+        ctx.fillStyle = 'rgba(255,255,255,' + (0.35 + 0.65 * Math.abs(Math.sin(st.tw))) + ')';
+        ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, 6.28); ctx.fill();
+      }
+
+      var cy = h * 0.42, mx = w * 0.5 + Math.sin(t * 14) * 18;
+
+      if (t < totalSec) {
+        var bar = document.getElementById('ntHpBarFill'), txt = document.getElementById('ntHpTimerTxt');
+        if (bar) bar.style.width = Math.min(100, Math.round((t / totalSec) * 100)) + '%';
+        if (txt) txt.textContent = Math.min(15.0, t).toFixed(1) + 's / 15.0s';
+
+        bolt(20, cy, 20 + (mx - 20) * Math.min(1, t / 1.4), cy, '#ff3b3b', '#dc2626');
+        if (t >= 7.5) {
+          bolt(w - 20, cy, (w - 20) - ((w - 20) - mx) * Math.min(1, (t - 7.5) / 1.1), cy, '#34d399', '#059669');
+          var orbR = 16 + ((t - 7.5) / 7.5) * 55 + Math.random() * 14;
+          var g = ctx.createRadialGradient(mx, cy, 4, mx, cy, orbR);
+          g.addColorStop(0, '#fff'); g.addColorStop(0.45, '#fbbf24'); g.addColorStop(1, 'rgba(251,191,36,0)');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(mx, cy, orbR, 0, 6.28); ctx.fill();
+        }
+      } else if (!exploded) {
+        exploded = true;
+        var card = roll15();
+        var myth = card.tier === 'mythic';
+        var unl = [];
+        try { unl = JSON.parse(localStorage.getItem(UNLOCKED_KEY) || '[]'); } catch (e) {}
+        if (unl.indexOf(card.id) === -1) { unl.push(card.id); localStorage.setItem(UNLOCKED_KEY, JSON.stringify(unl)); }
+        if (myth) {
+          localStorage.setItem(MYTHIC_THEME_KEY, '1');
+          document.documentElement.classList.add('nt-hp-blood');
+        }
+
+        if (card.id === 'harry') {
+          var patBtn = document.getElementById('ntHpPatBtn');
+          if (patBtn) { patBtn.click(); return; }
+        }
+
+        stage.classList.add('nt-hp-shake');
+        boom15(myth);
+        for (var p = 0; p < 110; p++) {
+          var a = Math.random() * 6.28, s = 2 + Math.random() * 12;
+          parts.push({ x: w * 0.5, y: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, col: p % 2 ? '#fde047' : '#ef4444' });
+        }
+
+        var bw = document.getElementById('ntHpBarWrap'), tt = document.getElementById('ntHpTimerTxt');
+        if (bw) bw.style.display = 'none';
+        if (tt) tt.style.display = 'none';
+        document.getElementById('ntHpTag').textContent = myth ? 'MYTHIC BLOOD BANNER UNLOCKED!' : 'CHOCOLATE FROG CARD UNLOCKED';
+        document.getElementById('ntHpHeadline').textContent = myth ? 'BOOM! BOOM! BOOM!' : 'PRIORI INCANTATEM!';
+
+        var rev = document.getElementById('ntHpRev');
+        rev.style.display = 'block';
+        rev.innerHTML =
+          '<div style="font-size:0.7rem;color:#fbbf24;font-weight:900;">' + card.rarity + '</div>' +
+          '<div style="font-size:1.4rem;font-weight:900;color:#fff;margin:6px 0;">' + card.name + '</div>' +
+          '<p style="font-size:0.8rem;color:#f3d5b5;font-style:italic;margin:0 0 12px;">"' + card.quote + '"</p>' +
+          '<div style="display:flex;gap:8px;justify-content:center;">' +
+            '<button type="button" id="ntHp15Hub" class="nt-hp-btn nt-hp-gold">Open Hub</button>' +
+            '<button type="button" id="ntHp15Again" class="nt-hp-btn nt-hp-crim">Open Another</button>' +
+          '</div>';
+        document.getElementById('ntHp15Hub').onclick = function () {
+          cancelAnimationFrame(anim15);
+          root.innerHTML = '';
+          var fab = document.getElementById('ntHpFab');
+          if (fab) fab.click();
+          else location.reload();
+        };
+        document.getElementById('ntHp15Again').onclick = function () { runExact15SecondDuel(); };
+      }
+
+      for (var j = parts.length - 1; j >= 0; j--) {
+        var pt = parts[j]; pt.x += pt.vx; pt.y += pt.vy; pt.life -= 0.018;
+        if (pt.life <= 0) { parts.splice(j, 1); continue; }
+        ctx.globalAlpha = pt.life; ctx.fillStyle = pt.col;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 3.6, 0, 6.28); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (t < totalSec + 5.0) anim15 = requestAnimationFrame(loop);
+    }
+    anim15 = requestAnimationFrame(loop);
+  }
+
+  // Intercept any click on "Begin 18s Spell Duel" or "18s Spell Duel" and run the exact 15.0s version instead
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest('#ntHpGo, #ntHpFrog');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    localStorage.setItem('nighttap.hp_easter_consent.v13', 'yes');
+    localStorage.removeItem('nighttap.hp_ui_disabled');
+    document.documentElement.classList.add('nt-hp-ui-active');
+    runExact15SecondDuel();
+  }, true);
+
+  // Update button text from 18s to 15s safely
+  setInterval(function () {
+    var go = document.getElementById('ntHpGo');
+    if (go && go.textContent.indexOf('18s') !== -1) go.textContent = 'Begin 15s Spell Duel';
+    var frog = document.getElementById('ntHpFrog');
+    if (frog && frog.textContent.indexOf('18s') !== -1) frog.textContent = '15s Spell Duel';
+  }, 250);
+})();
+</script>
+<!-- === PART 4B: NATIVE 15.0s SPELL DUEL END === -->
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
