@@ -6121,7 +6121,150 @@ route();
 })();
 </script>
 <!-- === PART 4B: NATIVE 15.0s SPELL DUEL END === -->
+<!-- === PART 4C: SLEEK SUBTLE THEME & BRIGHT TOGGLE START === -->
+<style id="ntHpPart4CFixCss">
+  /* 1. Fix white iOS status bar & apply Subtle Midnight-Burgundy by default (when not in Bright mode) */
+  html.nt-hp-ui-active:not(.nt-bw-mode):not(.nt-hp-bright),
+  html.nt-hp-ui-active:not(.nt-bw-mode):not(.nt-hp-bright) body {
+    background: #140408 !important;
+    background-color: #140408 !important;
+    margin-top: 0 !important;
+    padding-top: env(safe-area-inset-top, 0px) !important;
+  }
 
+  /* Keep top status bar dark crimson even when Bright mode is toggled ON */
+  html.nt-hp-ui-active.nt-hp-bright:not(.nt-bw-mode),
+  html.nt-hp-ui-active.nt-hp-bright:not(.nt-bw-mode) body {
+    background-color: #29040b !important;
+    margin-top: 0 !important;
+    padding-top: env(safe-area-inset-top, 0px) !important;
+  }
+
+  /* 2. Soften main containers & cards in Subtle mode */
+  html.nt-hp-ui-active:not(.nt-bw-mode):not(.nt-hp-bright) #app,
+  html.nt-hp-ui-active:not(.nt-bw-mode):not(.nt-hp-bright) .wrap,
+  html.nt-hp-ui-active:not(.nt-bw-mode):not(.nt-hp-bright) .shell,
+  html.nt-hp-ui-active:not(.nt-bw-mode):not(.nt-hp-bright) .container,
+  html.nt-hp-ui-active:not(.nt-bw-mode):not(.nt-hp-bright) main,
+  html.nt-hp-ui-active:not(.nt-bw-mode):not(.nt-hp-bright) section {
+    background: #18050a !important;
+    border-color: rgba(212, 175, 55, 0.25) !important;
+  }
+
+  html.nt-hp-ui-active:not(.nt-bw-mode):not(.nt-hp-bright) div[class*="card"],
+  html.nt-hp-ui-active:not(.nt-bw-mode):not(.nt-hp-bright) div[class*="box"],
+  html.nt-hp-ui-active:not(.nt-bw-mode):not(.nt-hp-bright) div[class*="panel"],
+  html.nt-hp-ui-active:not(.nt-bw-mode):not(.nt-hp-bright) div[class*="modal"],
+  html.nt-hp-ui-active:not(.nt-bw-mode):not(.nt-hp-bright) #ntMenuDrop {
+    background: rgba(34, 8, 15, 0.88) !important;
+    border: 1px solid rgba(212, 175, 55, 0.28) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45) !important;
+  }
+
+  /* 3. Antique muted gold text & borders in Subtle mode */
+  html.nt-hp-ui-active:not(.nt-bw-mode):not(.nt-hp-bright) h1,
+  html.nt-hp-ui-active:not(.nt-bw-mode):not(.nt-hp-bright) h2,
+  html.nt-hp-ui-active:not(.nt-bw-mode):not(.nt-hp-bright) h3,
+  html.nt-hp-ui-active:not(.nt-bw-mode):not(.nt-hp-bright) .logo,
+  html.nt-hp-ui-active:not(.nt-bw-mode):not(.nt-hp-bright) strong,
+  html.nt-hp-ui-active:not(.nt-bw-mode):not(.nt-hp-bright) b {
+    color: #e6c675 !important;
+    text-shadow: none !important;
+  }
+
+  html.nt-hp-ui-active:not(.nt-bw-mode):not(.nt-hp-bright) p,
+  html.nt-hp-ui-active:not(.nt-bw-mode):not(.nt-hp-bright) span,
+  html.nt-hp-ui-active:not(.nt-bw-mode):not(.nt-hp-bright) label,
+  html.nt-hp-ui-active:not(.nt-bw-mode):not(.nt-hp-bright) small {
+    color: #d6c3b8 !important;
+  }
+
+  html.nt-hp-ui-active:not(.nt-bw-mode):not(.nt-hp-bright) button:not(#ntHpFab):not(.nt-hp-btn),
+  html.nt-hp-ui-active:not(.nt-bw-mode):not(.nt-hp-bright) .btn:not(.nt-hp-btn) {
+    background: #290912 !important;
+    border: 1px solid rgba(212, 175, 55, 0.35) !important;
+    color: #ebd598 !important;
+    box-shadow: none !important;
+  }
+
+  /* 4. Compact, low-profile HBO Harry Potter pill in bottom-left */
+  #ntHpFab {
+    bottom: 14px !important;
+    left: 14px !important;
+    padding: 5px 10px !important;
+    font-size: 0.66rem !important;
+    gap: 4px !important;
+    background: rgba(34, 8, 15, 0.92) !important;
+    border: 1px solid rgba(212, 175, 55, 0.45) !important;
+    color: #e6c675 !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6) !important;
+    opacity: 0.9 !important;
+  }
+  #ntHpFab svg {
+    width: 11px !important;
+    height: 11px !important;
+  }
+</style>
+<script id="ntHpPart4CFixJs">
+(function () {
+  var BRIGHT_KEY = 'nighttap.hp_bright_design.v1';
+
+  function applyBrightPreference() {
+    var html = document.documentElement;
+    var isBright = localStorage.getItem(BRIGHT_KEY) === '1';
+    if (isBright) html.classList.add('nt-hp-bright');
+    else html.classList.remove('nt-hp-bright');
+
+    var isHp = html.classList.contains('nt-hp-ui-active') && !html.classList.contains('nt-bw-mode');
+    var targetColor = isHp ? (isBright ? '#29040b' : '#140408') : '#090b10';
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.name = 'theme-color';
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute('content', targetColor);
+  }
+
+  applyBrightPreference();
+
+  setInterval(function () {
+    applyBrightPreference();
+
+    // Inject "Style: Subtle / Bright Crimson & Gold" toggle inside HBO Harry Potter Hub
+    var switchBtn = document.getElementById('ntHpSkinSwitchBtn');
+    if (switchBtn && !document.getElementById('ntHpBrightToggleBtn')) {
+      var bBtn = document.createElement('button');
+      bBtn.id = 'ntHpBrightToggleBtn';
+      bBtn.type = 'button';
+      bBtn.className = 'nt-hp-btn nt-hp-crim nt-hp-full';
+      bBtn.style.marginBottom = '8px';
+
+      function syncBrightText() {
+        var isBright = localStorage.getItem(BRIGHT_KEY) === '1';
+        bBtn.textContent = isBright
+          ? 'Theme Intensity: Bright Crimson & Gold (Tap for Subtle)'
+          : 'Theme Intensity: Subtle Burgundy (Tap for Bright)';
+      }
+
+      syncBrightText();
+      bBtn.onclick = function () {
+        var nextBright = localStorage.getItem(BRIGHT_KEY) !== '1';
+        if (nextBright) localStorage.setItem(BRIGHT_KEY, '1');
+        else localStorage.removeItem(BRIGHT_KEY);
+        applyBrightPreference();
+        syncBrightText();
+        if (typeof toast === 'function') {
+          toast(nextBright ? 'Bright Crimson & Gold Design Activated!' : 'Switched to Subtle Midnight-Burgundy.');
+        }
+      };
+
+      switchBtn.parentNode.insertBefore(bBtn, switchBtn);
+    }
+  }, 400);
+})();
+</script>
+<!-- === PART 4C: SLEEK SUBTLE THEME & BRIGHT TOGGLE END === -->
 
 
 
